@@ -1,0 +1,222 @@
+@startuml Diagrama_Secuencia_CU10_VozGasto
+' Voz Gasto - Grupo 04, NRC 36848
+' Diagrama de secuencia de CU10 Registrar movimiento por voz (el caso más complejo, Tarea 3).
+' Muestra la colaboración entre todos los componentes de los tres niveles:
+'   Nivel 1 app Flutter (MVC) · Nivel 2 servidor FastAPI (capas) · Nivel 3 PostgreSQL · servicios externos.
+' Fase 1 interpreta y NO guarda (RN3). Fase 2 guarda solo lo confirmado.
+' Las excepciones que terminan el caso se dibujan con «break» (UML 2.5.1); el flujo principal queda sin anidar.
+' Flujos alternativos tomados de la especificación de CU10: 2a, 4a, 4b, 4c, 5b, 6a, 6c, 6d.
+skinparam dpi 170
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 260
+skinparam ArrowColor #23384F
+skinparam SequenceLifeLineBorderColor #8A97A6
+skinparam SequenceGroupBorderColor #5B6F86
+skinparam SequenceGroupHeaderFontColor #11253F
+skinparam SequenceDividerBackgroundColor #EAF0F7
+skinparam SequenceDividerBorderColor #11253F
+skinparam SequenceDividerFontStyle bold
+skinparam SequenceBoxBorderColor #9AA5B1
+skinparam participant {
+  BorderColor #11253F
+  BackgroundColor #FFFFFF
+  FontStyle bold
+}
+skinparam actor {
+  BorderColor #11253F
+  BackgroundColor #FFFFFF
+}
+skinparam database {
+  BorderColor #4A2D63
+  BackgroundColor #F1E8F5
+}
+skinparam note {
+  BackgroundColor #FFFDF2
+  BorderColor #9A8F5A
+}
+
+title Voz Gasto · Diagrama de secuencia de CU10 «Registrar movimiento por voz»
+
+actor "A2 Usuario\nregistrado" as U
+
+box "Nivel 1 · App móvil Flutter (MVC)" #EEF2FB
+  participant "Vista\nPantallaVoz /\nPantallaConfirmar" as V
+  participant "Controlador\nVozController" as C
+  participant "Modelo\nApiClient\n(HTTP + token)" as AC
+end box
+
+participant "A3 Reconocedor\nde voz del SO\n(Google / Apple)" as STT #FFF1E0
+
+box "Nivel 2 · Servidor FastAPI (capas)" #EAF5F3
+  participant "Presentación\nRouters REST\n+ validación JWT\ny Pydantic" as API
+  participant "Negocio\nServicioPLN" as PLN
+  participant "Negocio\nServicioMovimientos" as SM
+  participant "Negocio\nServicioPresupuesto" as SP
+  participant "Negocio\nServicioAlertas" as SA
+  participant "Acceso a datos\nRepositorios\n(SQLAlchemy)" as R
+end box
+
+box "Nivel 3 · Datos" #F6F0F8
+  database "PostgreSQL 16" as DB
+end box
+
+participant "A4 Firebase\nCloud Messaging" as FCM #FFF1E0
+
+autonumber "<b>0."
+
+== Fase 1 · Escuchar e interpretar la frase (todavía no se guarda nada) ==
+
+U -> V : Pulsa el botón de grabar
+V -> C : iniciarDictado()
+C -> C : Verifica el permiso del micrófono
+
+break 2a · Permiso de micrófono denegado (R11)
+  C -> V : Explicar el permiso y ofrecer registro manual
+  V --> U : Formulario manual (pasa a CU06 / CU07)
+end
+
+C -> STT : escuchar() con límite de 5 s
+activate STT
+U -> STT : Dice «gasté 12 dólares en comida»
+
+break 4b · El servicio de voz no responde en 5 s (RNF7)
+  C -> V : Abrir formulario manual con el texto reconocido
+  V --> U : Formulario manual; no se guarda nada
+end
+
+STT --> C : texto
+deactivate STT
+
+C -> AC : interpretar(texto)
+AC -> API : POST /interpretaciones {texto}\nHTTPS · Authorization: Bearer JWT
+activate API
+API -> API : Valida el token y el esquema de entrada
+
+break Token inválido o vencido
+  API --> AC : 401 No autorizado
+  AC --> C : Sesión vencida
+  C -> V : Pedir iniciar sesión (CU02)
+end
+
+API -> PLN : interpretar(texto, usuario)
+activate PLN
+PLN -> R : categorías del usuario
+R -> DB : SELECT categorías (predefinidas + propias)
+DB --> R : filas
+R --> PLN : lista de categorías
+PLN -> PLN : Extrae tipo, monto, categoría o fuente\ny fecha (solo «hoy» y «ayer», D3)
+
+break 4a · La frase no tiene monto («compré comida»)
+  PLN --> API : Error de interpretación
+  API --> AC : 422 «No entendí el monto»
+  AC --> C : error
+  C -> V : Mostrar mensaje
+  V --> U : Permite repetir la frase o escribir el monto
+end
+
+opt 4c · La frase no menciona categoría
+  PLN -> PLN : Propone la categoría «Otros» (D2)
+end
+PLN --> API : propuesta
+deactivate PLN
+API --> AC : 200 Propuesta {tipo: gasto, monto: 12.00,\ncategoría: Alimentación, fecha: hoy}
+deactivate API
+AC --> C : propuesta
+C -> V : Mostrar propuesta (CU12)
+V --> U : «Gasto · $12,00 · Alimentación · hoy»
+
+note over U, AC
+  RNF3: desde que el usuario termina de hablar hasta ver
+  la propuesta, como máximo 3 s en el 90 % de los casos.
+  Hasta aquí NO existe ningún movimiento guardado (RN3).
+end note
+' @@NEWPAGE@@
+
+== Fase 2 · Confirmar o corregir y guardar ==
+
+break 5b · El usuario descarta la propuesta (RN3)
+  U -> V : Descartar
+  V -> C : descartar()
+  C -> V : Volver al inicio; nada se guarda y el saldo no cambia
+end
+
+opt 5a · El usuario corrige un dato (p. ej. Otros → Salud)
+  U -> V : Cambia el dato
+  V -> C : actualizarPropuesta()
+  C -> C : Valida el cambio (RN1)
+end
+U -> V : Confirmar
+V -> C : confirmar(movimiento)
+C -> AC : crearMovimiento(movimiento)
+AC -> API : POST /movimientos {tipo, monto, categoria_id,\nfecha, origen: voz, texto}\nHTTPS · Bearer JWT
+activate API
+API -> API : Valida el token y el esquema
+API -> SM : registrar(movimiento, usuario)
+activate SM
+SM -> SM : Valida RN1 (monto > 0, ≤ 10 000, 2 decimales,\nfecha no futura) y que la categoría sea\npredefinida o del usuario (RN6)
+
+break Datos inválidos o categoría ajena
+  SM --> API : Error de validación o de propiedad
+  API --> AC : 422 dato inválido / 404 no encontrado (RNF2)
+  AC --> C : error
+  C -> V : Señalar el dato y pedir corregirlo
+end
+
+group Transacción de base de datos
+  SM -> R : guardar(movimiento)
+  R -> DB : INSERT movimiento
+  DB --> R : id
+  SM -> SP : actualizarSaldo(usuario, categoría, mes) · CU15
+  activate SP
+  SP -> R : ingresos y gastos del mes y límite de la categoría
+  R -> DB : SELECT SUM(monto) ... GROUP BY tipo;\nSELECT límite
+  DB --> R : totales y límite
+  R --> SP : datos del mes
+  SP -> SP : Saldo total = ingresos − gastos del mes (RN2)\nDisponible = límite − gasto de la categoría\n% usado = gasto / límite
+  note right of SP
+    6a · Si queda saldo negativo, se guarda igual
+    y se muestra el déficit (RN7).
+    6b · Si la fecha es «ayer» y cae en el mes anterior,
+    se imputa a ese mes (RN2).
+  end note
+
+  group EP01 · Evaluar umbral (punto de extensión de CU15)
+    SP -> SA : evaluarUmbral(usuario, categoría, mes, % usado)
+    activate SA
+    SA -> R : alertas ya enviadas en el mes
+    R -> DB : SELECT alerta_enviada
+    DB --> R : filas
+    R --> SA : umbrales notificados
+    alt 6c · Cruza 80 % o 100 % y ese umbral no se notificó
+      SA -> SA : Si cruza ambos a la vez, solo el exceso (RN9)
+      SA -> R : registrar alerta enviada (RN5)
+      R -> DB : INSERT alerta_enviada
+    else 6d · Umbral ya notificado este mes, o categoría sin límite
+      SA -> SA : No se repite el aviso (RN5)
+    end
+    SA --> SP : resultado
+    deactivate SA
+  end
+  SP --> SM : saldos actualizados
+  deactivate SP
+end
+SM --> API : movimiento + saldos
+deactivate SM
+API --> AC : 201 Creado {movimiento, saldo_total,\ndisponible_categoría, porcentaje}
+deactivate API
+AC --> C : respuesta
+C -> V : Actualizar el saldo sin recargar (HU12)
+V --> U : Saldo total y disponible de la categoría
+
+opt 6c · Si en EP01 se registró una alerta nueva
+  SA -> FCM : Enviar notificación al token del dispositivo\n(tarea en segundo plano, después de confirmar la transacción)
+  FCM --> U : Push «Usaste el 81 % de Entretenimiento»
+end
+
+footer Grupo 04 · NRC 36848 · Flujos según la especificación de CU10 (Tarea 3) y reglas RN1 a RN9
+@enduml

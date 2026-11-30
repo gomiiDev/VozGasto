@@ -1,0 +1,57 @@
+@startuml Diagrama_Contexto_VozGasto
+' Voz Gasto - Grupo 04, NRC 36848
+' Diagrama de contexto del sistema (nivel 1 del modelo C4, Brown, s. f.)
+' Muestra el sistema como una sola caja, quién lo usa y con qué sistemas externos se comunica.
+' Actores alineados con la Tarea 3: A1 Visitante, A2 Usuario registrado, A3 Servicio de
+' reconocimiento de voz, A4 Servicio de notificaciones, A5 Entidad bancaria (futuro, HU17).
+!include <C4/C4_Context>
+
+skinparam dpi 200
+skinparam defaultFontName Calibri
+skinparam wrapWidth 260
+skinparam maxMessageSize 220
+HIDE_STEREOTYPE()
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #9AA5B1
+skinparam legendFontColor #1A1A1A
+skinparam legendFontSize 13
+
+AddElementTag("persona", $bgColor="#11253F", $fontColor="#FFFFFF", $borderColor="#0B1A2E")
+AddElementTag("sistema", $bgColor="#1F5F9E", $fontColor="#FFFFFF", $borderColor="#123E6B")
+AddElementTag("externo", $bgColor="#FFF1E0", $fontColor="#3B2A1A", $borderColor="#C8742B", $borderStyle=DashedLine())
+AddElementTag("futuro", $bgColor="#F1F3F5", $fontColor="#4A5560", $borderColor="#7A8793", $borderStyle=DashedLine())
+AddRelTag("futuro", $textColor="#7A8793", $lineColor="#7A8793", $lineStyle=DashedLine())
+
+title Voz Gasto · Diagrama de contexto del sistema
+
+Person(visitante, "A1 Visitante", "[Persona]\nInstaló la app y aún no tiene cuenta.", $tags="persona")
+Person(usuario, "A2 Usuario registrado", "[Persona]\nAdulto joven de 18 a 30 años que controla sus ingresos y gastos. Incluye al grupo piloto.", $tags="persona")
+
+System(vozgasto, "Voz Gasto", "[Sistema de software: app móvil Flutter + servidor FastAPI + PostgreSQL]\nRegistra ingresos y gastos por voz o formulario, los clasifica por categoría, controla el presupuesto mensual con límite por categoría y muestra saldo, reportes e historial.", $tags="sistema")
+
+System_Ext(stt, "A3 Servicio de reconocimiento de voz", "[Sistema externo]\nReconocedor del sistema operativo: Google en Android, Apple en iOS. Convierte el audio de la frase en texto.", $tags="externo")
+System_Ext(fcm, "A4 Firebase Cloud Messaging", "[Sistema externo]\nServicio de notificaciones push de Google. En iOS entrega por medio de Apple Push Notification service.", $tags="externo")
+System_Ext(banco, "A5 Entidad bancaria (futuro)", "[Sistema externo · fuera del MVP]\nHU17 «Won't por ahora»: importar movimientos de la cuenta del usuario.", $tags="futuro")
+
+Rel(visitante, vozgasto, "Crea su cuenta", "App móvil")
+Rel(usuario, vozgasto, "Dicta o escribe movimientos, confirma lo entendido, configura límites y consulta saldo, reportes e historial", "App móvil")
+Rel(vozgasto, stt, "Envía el audio de la frase solo cuando el usuario pulsa grabar", "API del SO")
+Rel(stt, vozgasto, "Devuelve el texto reconocido", "API del SO")
+Rel(vozgasto, fcm, "Solicita un aviso cuando una categoría llega al 80 % o supera su límite", "HTTPS")
+Rel(fcm, usuario, "Entrega la notificación push, aunque la app esté cerrada", "Push")
+Rel(vozgasto, banco, "Importaría movimientos (versión futura)", "No implementado", $tags="futuro")
+
+Lay_R(visitante, usuario)
+Lay_R(stt, fcm)
+Lay_R(fcm, banco)
+
+legend right
+  |= Elemento |= Significado |
+  | <back:#11253F><color:#FFFFFF> Persona </color></back> | Actor humano que usa la app |
+  | <back:#1F5F9E><color:#FFFFFF> Sistema </color></back> | Lo que construimos (frontera del sistema) |
+  | <back:#FFF1E0><color:#3B2A1A> Externo </color></back> | Servicio de terceros que no controlamos |
+  | <back:#F1F3F5><color:#4A5560> Futuro </color></back> | Fuera del MVP (línea punteada) |
+endlegend
+
+footer Grupo 04 · NRC 36848 · Construcción y Evolución de Software
+@enduml
