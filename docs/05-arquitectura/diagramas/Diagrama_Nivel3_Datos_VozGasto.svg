@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <!-- Voz Gasto - Grupo 04, NRC 36848 · Nivel 3: base de datos y su comunicación con el servidor.
+       Mismo estilo que las figuras del Nivel 1 (MVC) y Nivel 2 (capas). Archivo editable. -->
+  <defs>
+    <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#A9ADA4"/>
+    </marker>
+    <style>
+      text { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; fill: #1F1F1F; }
+      .titulo { font-size: 24px; font-weight: 700; }
+      .caja-t { font-size: 18px; font-weight: 700; text-anchor: middle; }
+      .caja-s { font-size: 15px; fill: #5A5A5A; text-anchor: middle; }
+      .etq { font-size: 15px; fill: #5A5A5A; paint-order: stroke; stroke: #FFFFFF; stroke-width: 6px; }
+      .card { font-size: 15px; font-weight: 700; fill: #5B6F86; paint-order: stroke; stroke: #F3F7FC; stroke-width: 6px; }
+      .nota { font-size: 14px; fill: #6B6B6B; text-anchor: middle; }
+      .tabla { fill: #FFFFFF; stroke: #C9CED6; stroke-width: 1.5; }
+      .ext { fill: #EDEDEB; stroke: #BDBDB8; stroke-width: 1.5; stroke-dasharray: 7 5; }
+      .linea { stroke: #A9ADA4; stroke-width: 1.8; fill: none; }
+    </style>
+  </defs>
+  <rect width="1400" height="900" fill="#FFFFFF"/>
+
+  <text class="titulo" x="40" y="48">Solo el servidor habla con la base de datos</text>
+
+  <!-- Vecinos fuera de la base de datos -->
+  <rect class="ext" x="80" y="86" width="320" height="96" rx="10"/>
+  <text class="caja-t" x="240" y="126">Copia en el celular</text>
+  <text class="caja-s" x="240" y="152">SQLite · gastos aún no enviados</text>
+
+  <rect class="ext" x="540" y="86" width="320" height="96" rx="10"/>
+  <text class="caja-t" x="700" y="126">Servidor</text>
+  <text class="caja-s" x="700" y="152">Capa de acceso a datos</text>
+
+  <line class="linea" x1="400" y1="134" x2="536" y2="134" marker-end="url(#flecha)"/>
+  <text class="etq" x="468" y="122" text-anchor="middle">al volver internet</text>
+
+  <line class="linea" x1="700" y1="186" x2="700" y2="250" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
+  <text class="etq" x="714" y="224">guarda y consulta (SQL)</text>
+
+  <!-- Base de datos -->
+  <rect x="60" y="254" width="1280" height="600" rx="14" fill="#F3F7FC" stroke="#2F7DD1" stroke-width="2.5"/>
+  <text class="caja-t" x="700" y="290">Base de datos · PostgreSQL</text>
+
+  <!-- Relaciones (1 = uno, N = muchos) -->
+  <line class="linea" x1="370" y1="452" x2="560" y2="386"/>
+  <line class="linea" x1="840" y1="386" x2="1030" y2="452"/>
+  <line class="linea" x1="370" y1="500" x2="610" y2="652"/>
+  <line class="linea" x1="1030" y1="500" x2="790" y2="652"/>
+  <line class="linea" x1="250" y1="530" x2="250" y2="652"/>
+  <line class="linea" x1="840" y1="720" x2="1030" y2="720"/>
+
+  <text class="card" x="384" y="438">1</text>
+  <text class="card" x="536" y="378">N</text>
+  <text class="card" x="1006" y="438">1</text>
+  <text class="card" x="852" y="378">N</text>
+  <text class="card" x="386" y="530">1</text>
+  <text class="card" x="584" y="630">N</text>
+  <text class="card" x="1004" y="530">1</text>
+  <text class="card" x="803" y="630">N</text>
+  <text class="card" x="262" y="552">1</text>
+  <text class="card" x="262" y="644">N</text>
+  <text class="card" x="852" y="712">1</text>
+  <text class="card" x="1012" y="712">N</text>
+
+  <!-- Tablas -->
+  <rect class="tabla" x="560" y="312" width="280" height="148" rx="10"/>
+  <text class="caja-t" x="700" y="346">Movimiento</text>
+  <text class="caja-s" x="700" y="374">ingreso o gasto</text>
+  <text class="caja-s" x="700" y="396">monto y fecha</text>
+  <text class="caja-s" x="700" y="418">categoría o fuente</text>
+  <text class="caja-s" x="700" y="440">origen: voz o manual</text>
+
+  <rect class="tabla" x="130" y="412" width="240" height="118" rx="10"/>
+  <text class="caja-t" x="250" y="446">Usuario</text>
+  <text class="caja-s" x="250" y="474">nombre y correo</text>
+  <text class="caja-s" x="250" y="496">contraseña protegida</text>
+
+  <rect class="tabla" x="1030" y="412" width="240" height="118" rx="10"/>
+  <text class="caja-t" x="1150" y="446">Categoría</text>
+  <text class="caja-s" x="1150" y="474">nombre</text>
+  <text class="caja-s" x="1150" y="496">predefinida o propia</text>
+
+  <rect class="tabla" x="130" y="652" width="240" height="104" rx="10"/>
+  <text class="caja-t" x="250" y="690">Dispositivo</text>
+  <text class="caja-s" x="250" y="718">token para avisos</text>
+
+  <rect class="tabla" x="560" y="652" width="280" height="104" rx="10"/>
+  <text class="caja-t" x="700" y="690">Límite por categoría</text>
+  <text class="caja-s" x="700" y="718">mes y monto límite</text>
+
+  <rect class="tabla" x="1030" y="652" width="240" height="104" rx="10"/>
+  <text class="caja-t" x="1150" y="690">Alerta enviada</text>
+  <text class="caja-s" x="1150" y="718">mes · 80 % o exceso</text>
+
+  <text class="nota" x="700" y="800">1 a N: un registro se relaciona con muchos. El presupuesto del mes es la suma de los ingresos:</text>
+  <text class="nota" x="700" y="822">se calcula con los movimientos y no se guarda aparte.</text>
+</svg>

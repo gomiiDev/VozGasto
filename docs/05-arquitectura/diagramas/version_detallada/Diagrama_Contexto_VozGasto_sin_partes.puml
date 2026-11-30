@@ -1,0 +1,33 @@
+@startuml Diagrama_Contexto_VozGasto
+' Voz Gasto - Grupo 04, NRC 36848
+' Diagrama de contexto del sistema (nivel 1 del modelo C4, Brown, s. f.). Versión simple para exposición.
+' La versión detallada está en version_detallada/.
+!include <C4/C4_Context>
+
+skinparam dpi 200
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 18
+HIDE_STEREOTYPE()
+
+AddElementTag("persona", $bgColor="#11253F", $fontColor="#FFFFFF", $borderColor="#0B1A2E")
+AddElementTag("sistema", $bgColor="#1F5F9E", $fontColor="#FFFFFF", $borderColor="#123E6B")
+AddElementTag("externo", $bgColor="#FFF1E0", $fontColor="#3B2A1A", $borderColor="#C8742B", $borderStyle=DashedLine())
+AddElementTag("futuro", $bgColor="#F1F3F5", $fontColor="#4A5560", $borderColor="#7A8793", $borderStyle=DashedLine())
+AddRelTag("futuro", $textColor="#7A8793", $lineColor="#7A8793", $lineStyle=DashedLine())
+
+title Voz Gasto · ¿Con quién se comunica el sistema?
+
+Person(usuario, "Usuario", "Joven de 18 a 30 años", $tags="persona")
+System(vozgasto, "Voz Gasto", "Registra gastos por voz y\ncontrola el presupuesto", $tags="sistema")
+System_Ext(stt, "Reconocedor de voz", "Google o Apple", $tags="externo")
+System_Ext(fcm, "Firebase", "Avisos al celular", $tags="externo")
+System_Ext(banco, "Banco", "Versión futura", $tags="futuro")
+
+Rel_D(usuario, vozgasto, "Dicta y consulta\nsus gastos")
+Rel_L(vozgasto, stt, "Voz → texto")
+Rel_R(vozgasto, fcm, "Pide enviar aviso")
+Rel_U(fcm, usuario, "Aviso de límite")
+Rel_D(vozgasto, banco, "Futuro", $tags="futuro")
+
+footer Línea punteada: servicio externo que no construimos
+@enduml

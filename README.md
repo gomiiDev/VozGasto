@@ -44,7 +44,7 @@ infra/     Docker y despliegue
 | [02-requerimientos](docs/02-requerimientos/) | Requisitos, historias de usuario, backlog y plan de sprints |
 | [03-documentacion](docs/03-documentacion/) | Documento de la necesidad (protocolo) |
 | [04-uml](docs/04-uml/) | Diagramas de casos de uso (nivel 1 y 2) |
-| [05-arquitectura](docs/05-arquitectura/) | Arquitectura de la aplicación (Taller 1) |
+| [05-arquitectura](docs/05-arquitectura/) | Arquitectura de la aplicación (Taller 1): documento, presentación final y diagramas |
 | [06-pruebas](docs/06-pruebas/) | Estrategia de pruebas y banco de frases |
 | [proceso](docs/proceso/) | Proceso del equipo y actas de retrospectiva |
 

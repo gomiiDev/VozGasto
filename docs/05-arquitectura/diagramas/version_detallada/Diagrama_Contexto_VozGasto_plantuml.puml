@@ -1,0 +1,58 @@
+@startuml Diagrama_Contexto_VozGasto
+' Voz Gasto - Grupo 04, NRC 36848
+' Contexto con las partes internas del sistema (niveles 1 y 2 del modelo C4, Brown, s. f.).
+' Versión simple para exposición: muestra la app, el servidor y la base de datos dentro de la
+' frontera de Voz Gasto, y los servicios externos con los que se comunican.
+!include <C4/C4_Container>
+
+skinparam dpi 200
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 18
+HIDE_STEREOTYPE()
+
+AddElementTag("persona", $bgColor="#11253F", $fontColor="#FFFFFF", $borderColor="#0B1A2E")
+AddElementTag("app", $bgColor="#3B6FB6", $fontColor="#FFFFFF", $borderColor="#244C86")
+AddElementTag("servidor", $bgColor="#1E7A6E", $fontColor="#FFFFFF", $borderColor="#11554C")
+AddElementTag("datos", $bgColor="#6A4C8C", $fontColor="#FFFFFF", $borderColor="#4A2D63")
+AddElementTag("externo", $bgColor="#FFF1E0", $fontColor="#3B2A1A", $borderColor="#C8742B", $borderStyle=DashedLine())
+AddElementTag("futuro", $bgColor="#F1F3F5", $fontColor="#4A5560", $borderColor="#7A8793", $borderStyle=DashedLine())
+AddRelTag("futuro", $textColor="#7A8793", $lineColor="#7A8793", $lineStyle=DashedLine())
+UpdateBoundaryStyle( $bgColor="#F7F9FC", $fontColor="#11253F", $borderColor="#1F5F9E")
+AddBoundaryTag("nivel", $bgColor="#FFFFFF", $fontColor="#5B6F86", $borderColor="#9AA5B1", $borderStyle=DashedLine())
+
+title Voz Gasto · ¿Cómo se conectan sus partes?
+
+Person(usuario, "Usuario", "Joven de 18 a 30 años", $tags="persona")
+
+System_Ext(stt, "Reconocedor de voz", "Google o Apple", $tags="externo")
+
+Boundary(vg, "Sistema Voz Gasto") {
+  Boundary(n1, "Nivel 1 · Cliente", $tags="nivel") {
+    Container(app, "App en el celular", "Flutter · patrón MVC", "Escucha al usuario y\nmuestra su saldo", $tags="app")
+  }
+  Boundary(n2, "Nivel 2 · Servidor", $tags="nivel") {
+    Container(srv, "Servidor", "FastAPI · en capas", "Entiende la frase, calcula\nel saldo y decide los avisos", $tags="servidor")
+  }
+  Boundary(n3, "Nivel 3 · Datos", $tags="nivel") {
+    ContainerDb(db, "Base de datos", "PostgreSQL", "Usuarios, gastos\ny límites", $tags="datos")
+  }
+}
+
+System_Ext(fcm, "Firebase", "Avisos al celular", $tags="externo")
+System_Ext(banco, "Banco", "Versión futura", $tags="futuro")
+
+Rel_D(usuario, app, "Dicta y consulta")
+Rel_D(app, stt, "Voz → texto")
+Rel_R(app, srv, "Frase y saldo", "conexión segura")
+Rel_R(srv, db, "Guarda y consulta")
+Rel_U(srv, fcm, "Pide aviso")
+Rel_L(fcm, usuario, "Aviso de límite")
+Rel_D(srv, banco, "Futuro", $tags="futuro")
+
+Lay_R(n1, n2)
+Lay_R(n2, n3)
+Lay_D(usuario, n1)
+
+
+footer Línea punteada: servicio externo que no construimos · Solo el servidor toca la base de datos
+@enduml
