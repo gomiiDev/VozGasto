@@ -78,7 +78,46 @@ Reglas:
 
 ## Configuración del IDE
 
-> Pendiente a propósito: según el paso 4 de la Parte 1 del taller, cada integrante completa una sección en su propia rama. Esta la completa **Carlos Hernández** en el PR 2 (`feature/esqueleto`).
+Los tres usamos lo mismo para trabajar en local. Completado por Carlos Hernández.
+
+### Qué instala cada integrante
+
+| Herramienta | Versión | Dónde |
+|---|---|---|
+| Visual Studio Code | La última | https://code.visualstudio.com |
+| Extensión **Python** (de Microsoft) | La última | Pestaña Extensiones de VS Code |
+| Extensión **GitHub Pull Requests** (de GitHub) | La última | Pestaña Extensiones de VS Code. Sirve para abrir el PR desde el IDE, como pide el taller |
+| Python | **3.12.x**, la misma para los tres | https://www.python.org/downloads/ (marcar «Add Python to PATH»). En Linux, el paquete `python3.12` de la distribución o `uv python install 3.12` |
+| Git | La última | https://git-scm.com |
+
+### Pasos
+
+1. **Clonar desde VS Code:** `Ctrl+Shift+P` → *Git: Clone* → `https://github.com/gomiiDev/VozGasto.git`.
+2. **Configurar Git con tu nombre**, una sola vez, para que los commits salgan a tu nombre:
+   ```bash
+   git config --global user.name "Tu Nombre"
+   git config --global user.email "tu-correo-de-github"
+   ```
+3. **Crear el entorno virtual** en `backend/` y elegirlo en VS Code (*Python: Select Interpreter* → `.venv`):
+   ```bash
+   cd backend
+   py -3.12 -m venv .venv           # Linux o macOS: python3.12 -m venv .venv
+   .venv\Scripts\activate           # Linux o macOS: source .venv/bin/activate
+   pip install -r requirements-dev.txt
+   ```
+4. **Codificación UTF-8:** viene por defecto en VS Code. Se comprueba en la barra de estado de abajo, que debe decir `UTF-8`.
+
+Git se usa desde el panel *Source Control* (`Ctrl+Shift+G`): ramas, commits, push y pull. Los conflictos se resuelven con el botón *Resolve in Merge Editor*.
+
+### Verificación
+
+Cada integrante marca solo lo que comprobó en su máquina.
+
+| Integrante | VS Code | `python --version` | UTF-8 | Git con nombre |
+|---|---|---|---|---|
+| Antonio Revilla | Pendiente | Pendiente | Pendiente | Pendiente |
+| Carlos Hernández | ✔ 1.148 | 3.12.16 | ✔ | ✔ |
+| Carlos Granda | Pendiente | Pendiente | Pendiente | Pendiente |
 
 ## Entorno de pruebas
 
