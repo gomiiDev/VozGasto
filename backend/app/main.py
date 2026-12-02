@@ -6,11 +6,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import salud
+from app.api import categorias, salud
 from app.core.config import Settings, get_settings
 from app.core.database import Base, crear_engine, crear_fabrica_sesiones
 from app.core.datos_iniciales import cargar_datos_ejemplo, cargar_predefinidas
 from app.core.seguridad import agregar_cabeceras_seguridad
+from app.exceptions.manejadores import registrar_manejadores
 from app.models import categoria  # noqa: F401  (registra la tabla en Base.metadata)
 
 logger = logging.getLogger("vozgasto")
@@ -46,7 +47,9 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     agregar_cabeceras_seguridad(app)
+    registrar_manejadores(app)
     app.include_router(salud.router)
+    app.include_router(categorias.router)
     return app
 
 
