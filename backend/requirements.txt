@@ -1,0 +1,9 @@
+# Dependencias de ejecución (equivalen a los alcances compile y runtime de Maven).
+# Versiones fijas: todos instalan exactamente lo mismo.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+pydantic-settings==2.16.3
+# Driver de PostgreSQL 16: solo se carga al ejecutar con una DATABASE_URL de PostgreSQL
+# (preproducción y producción). El código nunca lo importa: es un alcance "runtime".
+psycopg[binary]==3.3.9

@@ -3,12 +3,23 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-.env
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+*.db
+*.sqlite3
+
+# Secretos y configuración local (solo se suben los .env.example)
+.env
+.env.*
+!.env.example
+infra/.env
+
+# Logs
+*.log
 
 # Flutter / Dart
 mobile/.dart_tool/
