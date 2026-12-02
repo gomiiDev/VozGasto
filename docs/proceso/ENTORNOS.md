@@ -115,7 +115,7 @@ Cada integrante marca solo lo que comprobó en su máquina.
 
 | Integrante | VS Code | `python --version` | UTF-8 | Git con nombre |
 |---|---|---|---|---|
-| Antonio Revilla | Pendiente | Pendiente | Pendiente | Pendiente |
+| Antonio Revilla | ✔ 1.148.0 | 3.12.7 | ✔ | ✔ (RevillaA) |
 | Carlos Hernández | ✔ 1.148 | 3.12.16 | ✔ | ✔ |
 | Carlos Granda | ✔ 1.147 | 3.12.10 | ✔ | ✔ |
 
