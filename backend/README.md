@@ -14,7 +14,7 @@ Responsable del área: Antonio Revilla. `nlp/` y `tests/`: Carlos Granda.
 | `app/repositories/` | Datos | `repository` | Consultas y escritura en la base de datos |
 | `app/models/` | Datos | `model` | Entidades (SQLAlchemy) |
 | `app/exceptions/` | Transversal | `exception` | Excepciones propias y su traducción a HTTP (Problem Details) |
-| `app/core/` | Transversal | `config` | Perfiles, conexión a la base y seguridad |
+| `app/core/` | Transversal | `config` | Perfiles, conexión a la base, seguridad y datos iniciales |
 | `tests/` | — | `src/test` | Pruebas unitarias (`unit/`) y de integración (`integration/`) |
 
 Regla: cada capa solo llama a la de abajo (`api` → `services` → `repositories`).
@@ -49,11 +49,16 @@ uvicorn app.main:app --reload
 - Estado de la API: http://localhost:8000/api/salud
 - Otro puerto: `uvicorn app.main:app --reload --port 8001`
 
+En dev la base vive en memoria y arranca con las 8 categorías predefinidas y 3 de ejemplo (Mascotas, Gimnasio y Regalos).
+
 ## Módulos
 
 | Módulo | Ruta | Operaciones | Casos de uso |
 |---|---|---|---|
 | Salud | `/api/salud` | `GET` | — |
+| Categorías | `/api/categorias` | `GET` (`?estado=ACTIVA\|ELIMINADA`), `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/baja` | CU05 (RF7, RF8, RN4, RN6) |
+
+Los errores responden con Problem Details (`application/problem+json`): 400 datos inválidos, 404 no existe o es de otro usuario, 409 regla de negocio y 500 error inesperado, sin detalles internos.
 
 ## Herramientas equivalentes (Anexo F del taller)
 
@@ -69,7 +74,8 @@ El taller está escrito para Java y Spring Boot. Por la arquitectura aprobada us
 | Perfiles dev, test y prod | `APP_ENV` con `env/base.env` + `env/<perfil>.env` |
 | H2 en memoria | SQLite en memoria (dev y test); PostgreSQL 16 en preproducción y producción |
 | Swagger UI (springdoc) | Swagger UI de FastAPI en `/docs` |
-| `@RestControllerAdvice` + `ProblemDetail` | `app/exceptions/` (Parte 3) |
+| `@RestControllerAdvice` + `ProblemDetail` | `app/exceptions/manejadores.py` (Problem Details, RFC 9457) |
+| `@Profile("dev")` + `CommandLineRunner` | `app/core/datos_iniciales.py` con `CARGAR_DATOS_EJEMPLO=true` solo en dev |
 
 La tabla completa y el porqué están en [docs/proceso/DECISIONES.md](../docs/proceso/DECISIONES.md).
 

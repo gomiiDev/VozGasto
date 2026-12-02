@@ -117,8 +117,46 @@ Cada integrante marca solo lo que comprobó en su máquina.
 |---|---|---|---|---|
 | Antonio Revilla | Pendiente | Pendiente | Pendiente | Pendiente |
 | Carlos Hernández | ✔ 1.148 | 3.12.16 | ✔ | ✔ |
-| Carlos Granda | Pendiente | Pendiente | Pendiente | Pendiente |
+| Carlos Granda | ✔ 1.147 | 3.12.10 | ✔ | ✔ |
 
 ## Entorno de pruebas
 
-> Pendiente a propósito: la completa **Carlos Granda** en el PR 3 (`feature/categorias`), junto con las pruebas del módulo.
+Responsable: Carlos Granda. Metas de calidad en [docs/06-pruebas/](../06-pruebas/).
+
+### Qué es y cómo se activa
+
+- Perfil **`test`**. `tests/conftest.py` lo fija antes de importar la aplicación, igual que `@ActiveProfiles("test")` en Spring.
+- Base **SQLite en memoria**: cada prueba crea una aplicación nueva con una base vacía, que solo tiene las 8 categorías predefinidas. Las pruebas no dependen unas de otras ni del orden en que se ejecutan.
+- No se cargan datos de ejemplo, `/docs` está habilitado y el log solo muestra advertencias.
+
+### Cómo se ejecuta
+
+```bash
+cd backend
+pytest                               # todas las pruebas, con reporte de cobertura
+pytest tests/unit                    # solo las unitarias (servicio, repositorio y configuración)
+pytest tests/integration             # solo las de la API (HTTP real con TestClient)
+pytest -k categorias -v              # filtrar por nombre
+```
+
+`pytest` falla si la cobertura de `app/` baja de **70 %** (RNF8; configurado en `pyproject.toml`). El estilo se revisa con `ruff check .` y `ruff format --check .`.
+
+### Niveles de prueba
+
+| Nivel | Carpeta | Qué prueba | Base |
+|---|---|---|---|
+| Unitarias | `tests/unit/` | Reglas del servicio con un repositorio falso, repositorio y DTO, perfiles de configuración y datos iniciales | Ninguna o SQLite en memoria |
+| Integración | `tests/integration/` | Los endpoints por HTTP: códigos 200, 201, 400, 404, 405, 409 y 500, Problem Details y cabeceras | SQLite en memoria |
+
+### En la integración continua
+
+La CI con GitHub Actions se crea con la tarea T2 (#19). No necesitará la computadora de ningún integrante: en cada PR ejecutará, dentro de `backend/`:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+pytest
+```
+
+Para eso, el repositorio ya tiene todo lo necesario: `.python-version`, los `requirements*.txt` con versiones fijas, `pyproject.toml`, `env/test.env` y las pruebas. Las pruebas también pueden correr contra PostgreSQL 16 si se define `DATABASE_URL`, porque `tests/conftest.py` limpia la base antes de cada prueba.
