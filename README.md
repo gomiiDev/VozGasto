@@ -36,6 +36,26 @@ infra/     Docker y despliegue
 .github/   Plantillas de PR e issues, script de configuración y flujos de CI
 ```
 
+## Cómo ejecutar el backend
+
+Ver [backend/README.md](backend/README.md): `pip install -r requirements-dev.txt`, `pytest` y `uvicorn app.main:app --reload`. Swagger UI: http://localhost:8000/docs
+
+## Módulos
+
+| Módulo | Ruta | Operaciones |
+|---|---|---|
+| Categorías (CU05) | `/api/categorias` | GET, GET /{id}, POST, PUT /{id}, PATCH /{id}/baja |
+
+## Entornos
+
+Ver [docs/proceso/ENTORNOS.md](docs/proceso/ENTORNOS.md). Las decisiones del Avance 1 están en [docs/proceso/DECISIONES.md](docs/proceso/DECISIONES.md) y las herramientas equivalentes a las del taller (Anexo F), en [backend/README.md](backend/README.md#herramientas-equivalentes-anexo-f-del-taller).
+
+## Roles en el Avance 1
+
+- Antonio Revilla: responsable de entornos e integración
+- Carlos Hernández: responsable de construcción (build y datos)
+- Carlos Granda: responsable de la API
+
 ## Documentación
 
 | Carpeta | Contenido |
