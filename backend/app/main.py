@@ -10,6 +10,7 @@ from app.api import salud
 from app.core.config import Settings, get_settings
 from app.core.database import Base, crear_engine, crear_fabrica_sesiones
 from app.core.seguridad import agregar_cabeceras_seguridad
+from app.models import categoria  # noqa: F401  (registra la tabla en Base.metadata)
 
 logger = logging.getLogger("vozgasto")
 
