@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Response, status
 
-from app.api.dependencias import obtener_categoria_service
+from app.api.dependencias import exigir_permiso, obtener_categoria_service
 from app.exceptions.manejadores import TIPO_CONTENIDO_PROBLEMA
 from app.models.categoria import EstadoCategoria
 from app.schemas.categoria import CategoriaRequest, CategoriaResponse
@@ -43,6 +43,7 @@ def obtener(categoria_id: IdCategoria, servicio: Servicio) -> CategoriaResponse:
     status_code=status.HTTP_201_CREATED,
     summary="Crear una categoría personalizada",
     responses={**ERROR_400, **ERROR_409},
+    dependencies=[Depends(exigir_permiso("categorias:escribir"))],
 )
 def crear(datos: CategoriaRequest, servicio: Servicio, response: Response) -> CategoriaResponse:
     creada = servicio.crear(datos)
@@ -54,6 +55,7 @@ def crear(datos: CategoriaRequest, servicio: Servicio, response: Response) -> Ca
     "/{categoria_id}",
     summary="Renombrar una categoría personalizada",
     responses={**ERROR_400, **ERROR_404, **ERROR_409},
+    dependencies=[Depends(exigir_permiso("categorias:escribir"))],
 )
 def renombrar(
     categoria_id: IdCategoria, datos: CategoriaRequest, servicio: Servicio
@@ -65,6 +67,7 @@ def renombrar(
     "/{categoria_id}/baja",
     summary="Eliminar (baja lógica) una categoría personalizada",
     responses={**ERROR_400, **ERROR_404, **ERROR_409},
+    dependencies=[Depends(exigir_permiso("categorias:escribir"))],
 )
 def dar_de_baja(categoria_id: IdCategoria, servicio: Servicio) -> CategoriaResponse:
     return servicio.dar_de_baja(categoria_id)

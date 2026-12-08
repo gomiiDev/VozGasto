@@ -7,3 +7,7 @@ pydantic-settings==2.16.3
 # Driver de PostgreSQL 16: solo se carga al ejecutar con una DATABASE_URL de PostgreSQL
 # (preproducción y producción). El código nunca lo importa: es un alcance "runtime".
 psycopg[binary]==3.3.9
+PyJWT==2.10.1
+pwdlib[argon2]==0.3.0
+alembic==1.17.2
+email-validator==2.3.0

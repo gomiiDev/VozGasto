@@ -4,6 +4,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.models.categoria import Categoria, EstadoCategoria
+from app.models.usuario import Usuario
 
 
 class CategoriaRepository:
@@ -30,6 +31,9 @@ class CategoriaRepository:
     def existe_nombre_activo(
         self, nombre: str, usuario_id: int, excluir_id: int | None = None
     ) -> bool:
+        # Serializa escrituras de una misma cuenta en PostgreSQL, incluso si se
+        # envían dos creaciones simultáneas con el mismo nombre normalizado.
+        self._sesion.execute(select(Usuario.id).where(Usuario.id == usuario_id).with_for_update())
         consulta = select(Categoria.nombre).where(
             Categoria.estado == EstadoCategoria.ACTIVA,
             self._visibles_para(usuario_id),

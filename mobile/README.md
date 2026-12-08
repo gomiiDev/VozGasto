@@ -1,14 +1,8 @@
-# App móvil – Flutter
+﻿# App móvil Flutter
 
-Responsable: Carlos Hernández. Patrón MVC.
+Login, registro, perfil, cambio de contraseña y gestión privada de categorías.
+Arquitectura MVC: `models`, `views`, `controllers`; `services` conecta con FastAPI y guarda la sesión de forma segura.
 
-| Carpeta | Parte | Responsabilidad |
-|---|---|---|
-| `lib/models/` | Modelo | Clases de datos: usuario, categoría, movimiento, presupuesto |
-| `lib/views/` | Vista | Pantallas y widgets; no contienen lógica de negocio |
-| `lib/controllers/` | Controlador | Reciben las acciones del usuario, llaman a los servicios y actualizan la vista |
-| `lib/services/` | Apoyo | Cliente de la API y reconocimiento de voz del sistema operativo |
-| `assets/` | — | Imágenes, íconos y fuentes |
-| `test/` | — | Pruebas de widgets y controladores |
+Consulta el README de la raíz para ejecutar en emulador o teléfono y generar el APK. Usa Flutter 3.50.2 y ejecuta `flutter pub get`, `flutter analyze` y `flutter test`.
 
-El proyecto Flutter (`pubspec.yaml`, `android/`, `ios/`) se genera dentro de esta carpeta con `flutter create` cuando empiece el desarrollo.
+La URL se fija al compilar con `--dart-define=API_BASE_URL=...`; nunca lleva secretos. Debug admite HTTP para la demostración local. Release exige HTTPS.

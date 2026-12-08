@@ -11,7 +11,20 @@ def test_perfil_dev_carga_tres_categorias_de_ejemplo(monkeypatch):
     get_settings.cache_clear()
     try:
         with TestClient(crear_app(get_settings())) as cliente:
-            categorias = cliente.get("/api/categorias").json()
+            registro = cliente.post(
+                "/api/auth/registro",
+                json={
+                    "nombre": "Demo",
+                    "correo": "demo@example.com",
+                    "contrasena": "PruebaSegura123",
+                },
+            )
+            categorias = cliente.get(
+                "/api/categorias",
+                headers={
+                    "Authorization": f"Bearer {registro.json()['access_token']}",
+                },
+            ).json()
     finally:
         get_settings.cache_clear()
 

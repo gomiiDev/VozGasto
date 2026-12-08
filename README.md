@@ -1,80 +1,81 @@
-# Voz Gasto
+﻿# Voz Gasto · Login y categorías
 
-Aplicación móvil para registrar ingresos y gastos por voz, clasificarlos por categoría y controlarlos frente a un presupuesto mensual.
+Avance demostrable: registro, login, sesiones JWT, cierre de sesión, perfil, cambio de contraseña y CRUD privado de categorías. Flutter MVC y FastAPI en capas. Sin administrador: cada usuario accede únicamente a sus datos. Las 8 categorías predefinidas están protegidas.
 
-- **Materia:** Construcción y Evolución de Software, ESPE
-- **Docente:** Ing. Nancy Betancourt
-- **NRC:** 36848, Grupo N.º 4
+## Backend con Docker (recomendado)
 
-## Integrantes
+Requisito: Docker Desktop iniciado, con contenedores Linux y Docker Compose v2.
+Desde la raíz del repositorio, en PowerShell:
 
-| Integrante | Área técnica | Rol en el sprint 1 | Rol en el sprint 2 |
-|---|---|---|---|
-| Antonio Revilla | Backend | Líder | Calidad y DevOps |
-| Carlos Granda | Voz, PLN y pruebas | Analista | Líder |
-| Carlos Hernández | App móvil en Flutter | Calidad y DevOps | Analista |
-
-Las áreas técnicas son fijas. Los roles del proceso rotan cada sprint según el [plan de rotación](docs/proceso/PROCESO.md#b3-plan-de-rotación).
-
-## Arquitectura
-
-| Nivel | Arquitectura | Tecnología | Carpeta |
-|---|---|---|---|
-| General | Cliente-servidor de tres niveles | — | — |
-| Frontend | MVC | Flutter (Android e iOS) | [mobile/](mobile/) |
-| Backend | Capas | FastAPI + PostgreSQL | [backend/](backend/) |
-
-El detalle está en [docs/05-arquitectura/](docs/05-arquitectura/).
-
-## Estructura del repositorio
-
-```
-docs/      Documentación del proyecto (definición, requisitos, UML, arquitectura, pruebas, proceso)
-backend/   Servidor FastAPI organizado en capas
-mobile/    App Flutter organizada con MVC
-infra/     Docker y despliegue
-.github/   Plantillas de PR e issues, script de configuración y flujos de CI
+```powershell
+powershell -ExecutionPolicy Bypass -File infra/init-local.ps1
+docker compose up --build -d --wait
+docker compose ps
 ```
 
-## Cómo ejecutar el backend
+En Linux/macOS: `sh infra/init-local.sh` y después el mismo comando de Compose.
+Swagger: http://localhost:8000/docs · Salud: http://localhost:8000/api/salud
 
-Ver [backend/README.md](backend/README.md): `pip install -r requirements-dev.txt`, `pytest` y `uvicorn app.main:app --reload`. Swagger UI: http://localhost:8000/docs
+Compose ejecuta las migraciones antes de iniciar FastAPI. PostgreSQL conserva las cuentas y categorías en un volumen. `docker compose down` detiene los servicios conservando datos. No uses `down -v` si quieres conservarlos. Las claves se generan en `.env`, que no se sube a Git. No cambies DB_PASSWORD después de crear el volumen sin cambiar también la contraseña de PostgreSQL.
 
-## Módulos
+## Backend sin Docker: demostración inmediata
 
-| Módulo | Ruta | Operaciones |
-|---|---|---|
-| Categorías (CU05) | `/api/categorias` | GET, GET /{id}, POST, PUT /{id}, PATCH /{id}/baja |
+Python 3.12. Desde `backend/`:
 
-## Entornos
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
-Ver [docs/proceso/ENTORNOS.md](docs/proceso/ENTORNOS.md). Las decisiones del Avance 1 están en [docs/proceso/DECISIONES.md](docs/proceso/DECISIONES.md) y las herramientas equivalentes a las del taller (Anexo F), en [backend/README.md](backend/README.md#herramientas-equivalentes-anexo-f-del-taller).
+El perfil dev usa SQLite en memoria: los datos se reinician al detener el servidor. Carga 8 categorías base y 3 ejemplos para cada cuenta registrada. En Docker usa PostgreSQL persistente, sin ejemplos.
 
-## Roles en el Avance 1
+### Demostración en Swagger
 
-- Antonio Revilla: responsable de entornos e integración
-- Carlos Hernández: responsable de construcción (build y datos)
-- Carlos Granda: responsable de la API
+1. POST `/api/auth/registro`: `{"nombre":"Antonio","correo":"antonio@example.com","contrasena":"MiClaveSegura123"}`.
+2. Copia `access_token`. Pulsa **Authorize** y pega el token (sin escribir `Bearer`).
+3. GET `/api/categorias`. POST con `{"nombre":"Viajes"}`. PUT para cambiar el nombre. PATCH `/ID/baja` para dar de baja.
+4. Intenta cambiar una categoría predefinida: la API lo impide. Registra otra cuenta: no ve las categorías privadas de la primera.
+5. POST `/api/auth/logout` revoca la sesión. El token anterior deja de funcionar.
 
-## Documentación
+No se incluye saldo, movimientos, presupuestos, voz ni reportes.
 
-| Carpeta | Contenido |
-|---|---|
-| [01-definicion](docs/01-definicion/) | Acta de constitución, matriz de decisión y registro de riesgos |
-| [02-requerimientos](docs/02-requerimientos/) | Requisitos, historias de usuario, backlog y plan de sprints |
-| [03-documentacion](docs/03-documentacion/) | Documento de la necesidad (protocolo) |
-| [04-uml](docs/04-uml/) | Diagramas de casos de uso (nivel 1 y 2) |
-| [05-arquitectura](docs/05-arquitectura/) | Arquitectura de la aplicación (Taller 1): documento, presentación final y diagramas |
-| [06-pruebas](docs/06-pruebas/) | Estrategia de pruebas y banco de frases |
-| [proceso](docs/proceso/) | Proceso del equipo, actas de retrospectiva, hoja de decisiones, entornos y configuración del IDE |
+## App Android y APK
 
-## Cómo trabajar
+Requisitos: Flutter **3.50.2** (Dart 3.14.2), Android SDK, JDK compatible con Gradle y licencias Android aceptadas. Ejecuta `flutter doctor` y `flutter doctor --android-licenses`. El proyecto Android ya está generado.
 
-Usamos GitHub Flow con una rama por issue: `main` está protegida y todo entra por un pull request revisado.
+```powershell
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
 
-1. Tomar un issue del tablero y crear la rama `tipo/N-descripcion` desde `main`.
-2. Hacer commits `tipo: descripción (#N)`.
-3. Abrir un PR hacia `main` con `Closes #N`. Otro integrante lo revisa y lo aprueba.
-4. Fusionar con **Squash and merge**.
+APK de demostración: `mobile/build/app/outputs/flutter-apk/app-debug.apk`. El debug admite HTTP local y está firmado automáticamente para instalación directa.
 
-Las reglas y la definición de terminado están en [CONTRIBUTING.md](CONTRIBUTING.md). Los roles, los eventos y los artefactos están en [docs/proceso/PROCESO.md](docs/proceso/PROCESO.md).
+**Teléfono por USB (opción más sencilla):** activa depuración USB y ejecuta `adb reverse tcp:8000 tcp:8000`. Compila o ejecuta con `--dart-define=API_BASE_URL=http://127.0.0.1:8000`. Mantén el cable conectado y el backend activo.
+
+**Teléfono por Wi-Fi:** conecta computadora y teléfono a la misma red; en `.env` cambia `API_BIND=0.0.0.0` y ejecuta `docker compose up -d`. Usa la IPv4 de la computadora, por ejemplo `flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.20:8000`. Permite el puerto 8000 en la red privada del firewall. La dirección es un ejemplo: usa la tuya. `localhost` dentro del teléfono no es tu computadora.
+
+**APK release:** `flutter build apk --release --dart-define=API_BASE_URL=https://tu-api.example.com`. Release bloquea HTTP y requiere HTTPS. La firma incluida es de desarrollo; antes de publicar en tiendas configura tu propia firma. Este avance no publica la app ni expone una API pública en Internet.
+
+## Acceso y seguridad
+
+Visitante: registro/login. Usuario registrado: su perfil y sus propias categorías. El servidor asigna el rol USUARIO y aplica permisos por operación y propietario; el cliente no puede asignarse roles ni acceder a otras cuentas. Contraseñas con Argon2, access token de 15 minutos, refresh token rotativo de 7 días guardado como hash en el servidor y almacenamiento seguro en Android. Logout revoca la sesión; cambiar contraseña revoca todas las sesiones. Cinco fallos bloquean temporalmente el login durante cinco minutos con el mismo mensaje genérico.
+
+## Verificación y estructura
+
+```powershell
+cd backend
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m pytest -p no:cacheprovider
+```
+
+`backend/app`: API → servicios → repositorios/modelos. `mobile/lib`: models, controllers, services y views. `compose.yaml`: API y PostgreSQL. `docs/07-avance-autenticacion/CONTRATO.md`: alcance y contrato. `backend/migrations`: esquema persistente.
+
+Las pruebas PostgreSQL son destructivas y requieren `TEST_DATABASE_URL` de una base exclusiva. Las migraciones iniciales están previstas para una base nueva; no ejecutes sobre una base antigua sin versionar sin respaldarla y preparar su adopción.
+
+Equipo: Antonio Revilla, Carlos Granda y Carlos Hernández · ESPE · NRC 36848 · Grupo 4.
