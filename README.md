@@ -44,6 +44,8 @@ No se incluye saldo, movimientos, presupuestos, voz ni reportes.
 
 Requisitos: Flutter **3.50.2** (Dart 3.14.2), Android SDK, JDK compatible con Gradle y licencias Android aceptadas. Ejecuta `flutter doctor` y `flutter doctor --android-licenses`. El proyecto Android ya está generado.
 
+En la app: pestaña **Categorías** (resumen, búsqueda sin tildes, filtros Todas/Mías/Predefinidas/Eliminadas, crear, renombrar y dar de baja) y pestaña **Mi cuenta** (nombre, cambio de contraseña y cierre de sesión).
+
 ```powershell
 cd mobile
 flutter pub get
@@ -74,7 +76,7 @@ cd backend
 .venv\Scripts\python -m pytest -p no:cacheprovider
 ```
 
-`backend/app`: API → servicios → repositorios/modelos. `mobile/lib`: models, controllers, services y views. `compose.yaml`: API y PostgreSQL. `docs/07-avance-autenticacion/CONTRATO.md`: alcance y contrato. `backend/migrations`: esquema persistente.
+`backend/app`: API → servicios → repositorios/modelos. `mobile/lib`: models, services, controllers y views (detalle en `mobile/README.md`). `compose.yaml`: API y PostgreSQL. `docs/07-avance-autenticacion/CONTRATO.md`: alcance y contrato. `postman/specs/vozgasto.openapi.json`: contrato OpenAPI exportado (se regenera con `python -m scripts.exportar_openapi` desde `backend/`; una prueba falla si queda desactualizado). `backend/migrations`: esquema persistente.
 
 Las pruebas PostgreSQL son destructivas y requieren `TEST_DATABASE_URL` de una base exclusiva. Las migraciones iniciales están previstas para una base nueva; no ejecutes sobre una base antigua sin versionar sin respaldarla y preparar su adopción.
 

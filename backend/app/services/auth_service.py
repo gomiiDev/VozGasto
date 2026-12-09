@@ -23,7 +23,13 @@ def no_autorizado(detalle="La sesión no es válida o ha expirado") -> HTTPExcep
 
 
 def vigente(fecha: datetime) -> bool:
-    return fecha.replace(tzinfo=UTC) > ahora()
+    """Indica si una fecha límite aún no llega.
+
+    SQLite devuelve fechas sin zona (se guardaron en UTC) y PostgreSQL las devuelve con la
+    zona de la conexión, que puede no ser UTC: se normalizan antes de comparar.
+    """
+    limite = fecha.replace(tzinfo=UTC) if fecha.tzinfo is None else fecha.astimezone(UTC)
+    return limite > ahora()
 
 
 class AuthService:
@@ -86,7 +92,17 @@ class AuthService:
         self.repo.confirmar()
         return respuesta
 
-    def cambiar_contrasena(self, usuario: Usuario, actual: str, nueva: str):
+    def cerrar_sesion(self, sesion: Sesion) -> None:
+        """Revoca la sesión actual: su refresh token y su access token dejan de servir."""
+        self.repo.revocar(sesion.id)
+        self.repo.confirmar()
+
+    def actualizar_perfil(self, usuario: Usuario, nombre: str) -> UsuarioResponse:
+        usuario.nombre = nombre
+        self.repo.confirmar()
+        return UsuarioResponse.desde(usuario)
+
+    def cambiar_contrasena(self, usuario: Usuario, actual: str, nueva: str) -> None:
         if not hash_contrasenas.verify(actual, usuario.contrasena_hash):
             raise no_autorizado("La contraseña actual es incorrecta")
         if actual == nueva:
@@ -107,7 +123,7 @@ class AuthService:
         )
         return self._respuesta(sesion, usuario, token)
 
-    def _respuesta(self, sesion, usuario, refresh):
+    def _respuesta(self, sesion: Sesion, usuario: Usuario, refresh: str) -> SesionResponse:
         return SesionResponse(
             access_token=crear_access(sesion, self.settings),
             refresh_token=refresh,

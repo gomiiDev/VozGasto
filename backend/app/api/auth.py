@@ -10,6 +10,7 @@ from app.schemas.auth import (
     ContrasenaRequest,
     LoginRequest,
     PerfilRequest,
+    PermisosResponse,
     RefreshRequest,
     RegistroRequest,
     SesionResponse,
@@ -41,8 +42,8 @@ def renovar(datos: RefreshRequest, servicio: Servicio):
 
 @router.post("/logout", status_code=204)
 def salir(contexto: Contexto, servicio: Servicio):
-    servicio.repo.revocar(contexto[1].id)
-    servicio.repo.confirmar()
+    _, sesion = contexto
+    servicio.cerrar_sesion(sesion)
     return Response(status_code=204)
 
 
@@ -53,9 +54,7 @@ def perfil(usuario: Cuenta):
 
 @router.patch("/me", response_model=UsuarioResponse)
 def actualizar_perfil(datos: PerfilRequest, usuario: CuentaEditable, servicio: Servicio):
-    usuario.nombre = datos.nombre
-    servicio.repo.confirmar()
-    return UsuarioResponse.desde(usuario)
+    return servicio.actualizar_perfil(usuario, datos.nombre)
 
 
 @router.put("/contrasena", status_code=204)
@@ -64,7 +63,7 @@ def cambiar_contrasena(datos: ContrasenaRequest, usuario: CuentaEditable, servic
     return Response(status_code=204)
 
 
-@router.get("/permisos")
+@router.get("/permisos", response_model=PermisosResponse)
 def permisos(usuario: Cuenta):
     datos = UsuarioResponse.desde(usuario)
-    return {"rol": datos.rol, "permisos": datos.permisos}
+    return PermisosResponse(rol=datos.rol, permisos=datos.permisos)

@@ -61,6 +61,11 @@ class UsuarioResponse(BaseModel):
         )
 
 
+class PermisosResponse(BaseModel):
+    rol: str
+    permisos: list[str]
+
+
 class SesionResponse(BaseModel):
     access_token: str
     refresh_token: str
