@@ -7,11 +7,12 @@ configuración.
 """
 
 import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DIRECTORIO_BACKEND = Path(__file__).resolve().parents[2]
@@ -30,9 +31,23 @@ class Settings(BaseSettings):
     docs_habilitada: bool = False
     cargar_datos_ejemplo: bool = False
     nivel_log: str = "INFO"
-    # Hasta que exista el inicio de sesión con JWT (HU2, CU02), todas las operaciones
-    # se hacen en nombre de este usuario. Ver docs/proceso/DECISIONES.md.
-    usuario_demo_id: int = Field(default=1, gt=0)
+    jwt_secreto: SecretStr = Field(default_factory=lambda: SecretStr(secrets.token_urlsafe(48)))
+    jwt_emisor: str = "vozgasto"
+    jwt_audiencia: str = "vozgasto-mobile"
+    access_token_minutos: int = Field(default=15, ge=1, le=60)
+    refresh_token_dias: int = Field(default=7, ge=1, le=30)
+    crear_tablas_auto: bool = True
+
+    @model_validator(mode="after")
+    def validar_produccion(self):
+        if self.app_env == "prod":
+            if "jwt_secreto" not in self.model_fields_set:
+                raise ValueError("JWT_SECRETO es obligatorio en prod")
+            if len(self.jwt_secreto.get_secret_value()) < 32:
+                raise ValueError("JWT_SECRETO debe tener al menos 32 caracteres")
+            if self.crear_tablas_auto:
+                raise ValueError("En prod use migraciones y CREAR_TABLAS_AUTO=false")
+        return self
 
 
 def _perfil_activo() -> str:

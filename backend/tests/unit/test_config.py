@@ -34,6 +34,7 @@ def test_perfil_prod_exige_database_url_por_entorno(monkeypatch):
 def test_perfil_prod_toma_la_url_del_entorno_y_oculta_la_documentacion(monkeypatch):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db:5432/vozgasto")
+    monkeypatch.setenv("JWT_SECRETO", "x" * 48)
 
     settings = get_settings()
 

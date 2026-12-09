@@ -1,0 +1,237 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// Backend en memoria que imita el contrato de la API real (docs/07).
+class BackendFalso {
+  BackendFalso() {
+    for (final nombre in _predefinidas) {
+      _categorias.add(_Categoria(++_ids, nombre, null));
+    }
+  }
+
+  static const _predefinidas = [
+    'Alimentación',
+    'Transporte',
+    'Vivienda',
+    'Servicios',
+    'Entretenimiento',
+    'Salud',
+    'Educación',
+    'Otros',
+  ];
+
+  final _usuarios = <String, _Usuario>{};
+  final _categorias = <_Categoria>[];
+  final _accessTokens = <String, String>{};
+  final _refreshTokens = <String, String>{};
+  int _ids = 0;
+  int _tokens = 0;
+
+  /// Rutas recibidas, por ejemplo «POST /api/auth/login».
+  final peticiones = <String>[];
+
+  /// Host y puerto de cada petición, para comprobar a qué servidor llegó.
+  final servidores = <String>[];
+  bool sinRed = false;
+  bool errorInterno = false;
+
+  late final http.Client cliente = MockClient(_responder);
+
+  int get renovaciones =>
+      peticiones.where((p) => p.endsWith('/refresh')).length;
+
+  void crearCuenta(String correo, String contrasena, {String nombre = 'Ana'}) =>
+      _usuarios[correo] = _Usuario(++_ids, nombre, correo, contrasena);
+
+  void agregarCategoria(String correo, String nombre) =>
+      _categorias.add(_Categoria(++_ids, nombre, correo));
+
+  /// Simula que todos los access tokens caducaron.
+  void caducarAccessTokens() => _accessTokens.clear();
+
+  /// Simula la revocación de todas las sesiones en el servidor.
+  void revocarSesiones() {
+    _accessTokens.clear();
+    _refreshTokens.clear();
+  }
+
+  Future<http.Response> _responder(http.Request peticion) async {
+    if (sinRed) throw http.ClientException('Sin red', peticion.url);
+    final ruta = peticion.url.path;
+    servidores.add(peticion.url.authority);
+    peticiones.add('${peticion.method} $ruta');
+    if (errorInterno) return _problema(500, 'Ocurrió un error inesperado');
+    final cuerpo = peticion.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(peticion.body) as Map<String, dynamic>;
+
+    switch ((peticion.method, ruta)) {
+      case ('POST', '/api/auth/registro'):
+        final correo = (cuerpo['correo'] as String).toLowerCase();
+        if (_usuarios.containsKey(correo)) {
+          return _problema(409, 'Este correo ya tiene una cuenta');
+        }
+        crearCuenta(
+          correo,
+          cuerpo['contrasena'] as String,
+          nombre: cuerpo['nombre'] as String,
+        );
+        return _json(201, _sesion(correo));
+      case ('POST', '/api/auth/login'):
+        final usuario = _usuarios[(cuerpo['correo'] as String).toLowerCase()];
+        if (usuario == null || usuario.contrasena != cuerpo['contrasena']) {
+          return _problema(401, 'Correo o contraseña incorrectos');
+        }
+        return _json(200, _sesion(usuario.correo));
+      case ('POST', '/api/auth/refresh'):
+        final correo = _refreshTokens.remove(cuerpo['refresh_token']);
+        if (correo == null) {
+          return _problema(401, 'La sesión no es válida o ha expirado');
+        }
+        return _json(200, _sesion(correo));
+    }
+
+    final correo =
+        _accessTokens[peticion.headers['Authorization']?.replaceFirst(
+          'Bearer ',
+          '',
+        )];
+    final usuario = _usuarios[correo];
+    if (usuario == null) {
+      return _problema(401, 'La sesión no es válida o ha expirado');
+    }
+
+    switch ((peticion.method, ruta)) {
+      case ('POST', '/api/auth/logout'):
+        _cerrarSesiones(usuario.correo);
+        return http.Response('', 204);
+      case ('GET', '/api/auth/me'):
+        return _json(200, usuario.json);
+      case ('PATCH', '/api/auth/me'):
+        usuario.nombre = cuerpo['nombre'] as String;
+        return _json(200, usuario.json);
+      case ('PUT', '/api/auth/contrasena'):
+        if (cuerpo['contrasena_actual'] != usuario.contrasena) {
+          return _problema(401, 'La contraseña actual es incorrecta');
+        }
+        usuario.contrasena = cuerpo['contrasena_nueva'] as String;
+        _cerrarSesiones(usuario.correo);
+        return http.Response('', 204);
+      case ('GET', '/api/categorias'):
+        return _json(200, [
+          for (final c in _categorias)
+            if (c.duenio == null || c.duenio == usuario.correo) c.json,
+        ]);
+      case ('POST', '/api/categorias'):
+        final nombre = cuerpo['nombre'] as String;
+        if (_duplicada(nombre, usuario.correo)) {
+          return _problema(409, 'Ya existe esa categoría');
+        }
+        final categoria = _Categoria(++_ids, nombre, usuario.correo);
+        _categorias.add(categoria);
+        return _json(201, categoria.json);
+    }
+
+    final partes = ruta.split('/');
+    final categoria = partes.length >= 4
+        ? _categorias.where((c) => '${c.id}' == partes[3]).firstOrNull
+        : null;
+    if (categoria == null ||
+        (categoria.duenio != null && categoria.duenio != usuario.correo)) {
+      return _problema(404, 'No existe la categoría');
+    }
+    if (categoria.duenio == null) {
+      return _problema(
+        409,
+        'Las categorías predefinidas no se pueden modificar ni eliminar',
+      );
+    }
+    if (peticion.method == 'PUT') {
+      categoria.nombre = cuerpo['nombre'] as String;
+      return _json(200, categoria.json);
+    }
+    if (peticion.method == 'PATCH' && ruta.endsWith('/baja')) {
+      categoria.estado = 'ELIMINADA';
+      return _json(200, categoria.json);
+    }
+    return _problema(404, 'Not Found');
+  }
+
+  bool _duplicada(String nombre, String correo) => _categorias.any(
+    (c) =>
+        c.estado == 'ACTIVA' &&
+        (c.duenio == null || c.duenio == correo) &&
+        c.nombre.toLowerCase() == nombre.toLowerCase(),
+  );
+
+  void _cerrarSesiones(String correo) {
+    _accessTokens.removeWhere((_, valor) => valor == correo);
+    _refreshTokens.removeWhere((_, valor) => valor == correo);
+  }
+
+  Map<String, Object?> _sesion(String correo) {
+    final access = 'access-${++_tokens}';
+    final refresh = 'refresh-${_tokens.toString().padLeft(40, '0')}';
+    _accessTokens[access] = correo;
+    _refreshTokens[refresh] = correo;
+    return {
+      'access_token': access,
+      'refresh_token': refresh,
+      'token_type': 'bearer',
+      'expires_in': 900,
+      'usuario': _usuarios[correo]!.json,
+    };
+  }
+
+  static http.Response _json(int estado, Object cuerpo) => http.Response(
+    jsonEncode(cuerpo),
+    estado,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  static http.Response _problema(int estado, String detalle) => http.Response(
+    jsonEncode({'type': 'about:blank', 'status': estado, 'detail': detalle}),
+    estado,
+    headers: {'content-type': 'application/problem+json; charset=utf-8'},
+  );
+}
+
+class _Usuario {
+  _Usuario(this.id, this.nombre, this.correo, this.contrasena);
+
+  final int id;
+  String nombre;
+  final String correo;
+  String contrasena;
+
+  Map<String, Object?> get json => {
+    'id': id,
+    'nombre': nombre,
+    'correo': correo,
+    'rol': 'USUARIO',
+    'permisos': [
+      'cuenta:leer',
+      'cuenta:editar',
+      'categorias:leer',
+      'categorias:escribir',
+    ],
+  };
+}
+
+class _Categoria {
+  _Categoria(this.id, this.nombre, this.duenio);
+
+  final int id;
+  String nombre;
+  final String? duenio;
+  String estado = 'ACTIVA';
+
+  Map<String, Object?> get json => {
+    'id': id,
+    'nombre': nombre,
+    'predefinida': duenio == null,
+    'estado': estado,
+  };
+}

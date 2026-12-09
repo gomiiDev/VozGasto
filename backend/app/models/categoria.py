@@ -3,7 +3,7 @@
 import enum
 import unicodedata
 
-from sqlalchemy import Enum, String
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -18,12 +18,17 @@ class EstadoCategoria(enum.StrEnum):
 
 class Categoria(Base):
     __tablename__ = "categorias"
+    __table_args__ = (
+        CheckConstraint(
+            "(predefinida AND usuario_id IS NULL) OR (NOT predefinida AND usuario_id IS NOT NULL)",
+            name="ck_categoria_propietario",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     nombre: Mapped[str] = mapped_column(String(LONGITUD_MAXIMA_NOMBRE))
     predefinida: Mapped[bool] = mapped_column(default=False)
-    # Nulo en las ocho predefinidas (son de todos). Será FK a usuarios cuando exista CU01.
-    usuario_id: Mapped[int | None] = mapped_column(index=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
     estado: Mapped[EstadoCategoria] = mapped_column(
         Enum(EstadoCategoria, native_enum=False, length=20, validate_strings=True),
         default=EstadoCategoria.ACTIVA,

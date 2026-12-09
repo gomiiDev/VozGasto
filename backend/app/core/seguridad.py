@@ -10,4 +10,7 @@ def agregar_cabeceras_seguridad(app: FastAPI) -> None:
         respuesta.headers["X-Content-Type-Options"] = "nosniff"
         respuesta.headers["X-Frame-Options"] = "DENY"
         respuesta.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path.startswith("/api/auth"):
+            respuesta.headers["Cache-Control"] = "no-store"
+            respuesta.headers["Pragma"] = "no-cache"
         return respuesta
