@@ -48,6 +48,13 @@ class CategoriasController extends ChangeNotifier {
   int get predefinidas => _categorias.where((c) => c.predefinida).length;
   int get eliminadas => _categorias.where((c) => !c.activa).length;
 
+  /// Todas las categorías cargadas, sin filtros.
+  List<Categoria> get todas => _categorias;
+
+  /// Categorías en las que se puede registrar un gasto o poner un límite.
+  List<Categoria> get activas =>
+      _categorias.where((c) => c.activa).toList(growable: false);
+
   /// Categorías que coinciden con el filtro y la búsqueda (sin tildes).
   List<Categoria> get visibles {
     final clave = normalizarTexto(_busqueda);

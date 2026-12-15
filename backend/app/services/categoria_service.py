@@ -3,18 +3,26 @@
 from app.exceptions.errores import RecursoNoEncontradoError, ReglaNegocioError
 from app.models.categoria import Categoria, EstadoCategoria
 from app.repositories.categoria_repository import CategoriaRepository
+from app.repositories.movimiento_repository import MovimientoRepository
 from app.schemas.categoria import CategoriaRequest, CategoriaResponse
 
 MENSAJE_NO_ENCONTRADA = "No existe la categoría {id}"
 MENSAJE_DUPLICADA = "Ya existe esa categoría"
 MENSAJE_PREDEFINIDA = "Las categorías predefinidas no se pueden modificar ni eliminar"
 MENSAJE_ELIMINADA = "La categoría ya fue eliminada"
+CATEGORIA_DESTINO_BAJA = "Otros"
 
 
 class CategoriaService:
-    def __init__(self, repositorio: CategoriaRepository, usuario_id: int) -> None:
+    def __init__(
+        self,
+        repositorio: CategoriaRepository,
+        usuario_id: int,
+        movimientos: MovimientoRepository | None = None,
+    ) -> None:
         self._repo = repositorio
         self._usuario_id = usuario_id
+        self._movimientos = movimientos
 
     def listar(self, estado: EstadoCategoria | None = None) -> list[CategoriaResponse]:
         return [CategoriaResponse.desde(c) for c in self._repo.listar(self._usuario_id, estado)]
@@ -37,8 +45,11 @@ class CategoriaService:
 
     def dar_de_baja(self, categoria_id: int) -> CategoriaResponse:
         categoria = self._buscar_modificable(categoria_id)
-        # Baja lógica: cuando existan Movimiento y Límite mensual, sus movimientos pasarán
-        # a "Otros" (RN4) y su límite se retirará (RN8).
+        # Baja lógica: sus movimientos pasan a "Otros" (RN4).
+        if self._movimientos is not None:
+            otros = self._repo.buscar_predefinida(CATEGORIA_DESTINO_BAJA)
+            if otros is not None:
+                self._movimientos.reasignar_categoria(categoria.id, otros.id)
         categoria.dar_de_baja()
         self._repo.confirmar()
         return CategoriaResponse.desde(categoria)

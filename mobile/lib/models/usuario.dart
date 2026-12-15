@@ -4,6 +4,8 @@ abstract final class Permisos {
   static const cuentaEditar = 'cuenta:editar';
   static const categoriasLeer = 'categorias:leer';
   static const categoriasEscribir = 'categorias:escribir';
+  static const movimientosLeer = 'movimientos:leer';
+  static const movimientosEscribir = 'movimientos:escribir';
 }
 
 class Usuario {

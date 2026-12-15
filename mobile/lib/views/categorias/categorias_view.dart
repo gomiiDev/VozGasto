@@ -9,7 +9,7 @@ import '../tema/app_tema.dart';
 import 'categoria_formulario.dart';
 import 'categoria_tile.dart';
 
-/// Pantalla inicial autenticada: categorías predefinidas y personales (CU05).
+/// Categorías predefinidas y personales de la cuenta (CU05).
 class CategoriasView extends StatefulWidget {
   const CategoriasView({
     super.key,

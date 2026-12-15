@@ -16,6 +16,9 @@ abstract final class AppColores {
   static const errorTexto = Color(0xFF9D2828);
   static const infoFondo = Color(0xFFE6F0FA);
   static const infoTexto = Color(0xFF1D4E7A);
+  static const advertencia = Color(0xFFC77700);
+  static const advertenciaFondo = Color(0xFFFFF3DC);
+  static const advertenciaTexto = Color(0xFF7A4A00);
 }
 
 abstract final class AppTema {

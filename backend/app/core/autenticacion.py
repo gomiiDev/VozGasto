@@ -13,7 +13,14 @@ from app.models.usuario import Sesion, ahora
 hash_contrasenas = PasswordHash.recommended()
 # Hace un trabajo equivalente cuando el correo no existe.
 HASH_FICTICIO = hash_contrasenas.hash(secrets.token_urlsafe(32))
-PERMISOS_USUARIO = ("cuenta:leer", "cuenta:editar", "categorias:leer", "categorias:escribir")
+PERMISOS_USUARIO = (
+    "cuenta:leer",
+    "cuenta:editar",
+    "categorias:leer",
+    "categorias:escribir",
+    "movimientos:leer",
+    "movimientos:escribir",
+)
 
 
 def permisos_para(rol: str) -> tuple[str, ...]:

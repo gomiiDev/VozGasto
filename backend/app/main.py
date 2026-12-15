@@ -4,16 +4,23 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from anyio import to_thread
 from fastapi import FastAPI
 
-from app.api import auth, categorias, salud
+from app.api import auth, categorias, movimientos, salud
 from app.core.config import Settings, get_settings
-from app.core.database import Base, crear_engine, crear_fabrica_sesiones
+from app.core.database import (
+    Base,
+    crear_engine,
+    crear_fabrica_sesiones,
+    es_sqlite_en_memoria,
+)
 from app.core.datos_iniciales import cargar_predefinidas
 from app.core.seguridad import agregar_cabeceras_seguridad
 from app.exceptions.manejadores import registrar_manejadores
 from app.models import (
     categoria,  # noqa: F401  (registra la tabla en Base.metadata)
+    movimiento,  # noqa: F401
     usuario,  # noqa: F401
 )
 
@@ -27,6 +34,10 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         engine = crear_engine(settings)
+        if es_sqlite_en_memoria(settings.database_url.get_secret_value()):
+            # La base en memoria es una sola conexión: si dos hilos la usan a la vez el
+            # proceso se cae. Con un solo hilo de trabajo las consultas van en fila.
+            to_thread.current_default_thread_limiter().total_tokens = 1
         if settings.crear_tablas_auto:
             Base.metadata.create_all(engine)
         fabrica = crear_fabrica_sesiones(engine)
@@ -53,6 +64,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(salud.router)
     app.include_router(auth.router)
     app.include_router(categorias.router)
+    app.include_router(movimientos.router)
     return app
 
 

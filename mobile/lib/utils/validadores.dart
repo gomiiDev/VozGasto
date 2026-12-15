@@ -58,6 +58,27 @@ abstract final class Validadores {
     return valida ? null : 'Usa el formato http://192.168.1.20:8000';
   }
 
+  static const montoMaximo = 10000;
+  static final _monto = RegExp(r'^\d{1,7}([.,]\d{1,2})?$');
+
+  /// RN1: monto en dólares, mayor que 0, hasta 10 000 y con dos decimales
+  /// como máximo. Acepta coma o punto decimal.
+  static String? monto(String? valor) {
+    final texto = (valor ?? '').trim();
+    if (texto.isEmpty) return 'Escribe el monto.';
+    if (!_monto.hasMatch(texto)) return 'Usa un número con hasta 2 decimales.';
+    final numero = double.parse(texto.replaceAll(',', '.'));
+    if (numero <= 0) return 'El monto debe ser mayor que cero.';
+    if (numero > montoMaximo) return 'El monto máximo es \$10.000.';
+    return null;
+  }
+
+  /// RF3: un ingreso debe indicar de dónde viene.
+  static String? fuente(String? valor) =>
+      compactarEspacios(valor ?? '').length < 2
+      ? 'Escribe de dónde viene el ingreso.'
+      : null;
+
   static String? nombreCategoria(String? valor) {
     final texto = compactarEspacios(valor ?? '');
     if (texto.length < 2) return 'Escribe al menos 2 caracteres.';

@@ -232,7 +232,8 @@ def test_perfil_y_permisos_solo_de_la_cuenta(cliente_anonimo):
     )
     permisos = cliente_anonimo.get("/api/auth/permisos", headers=headers).json()
     assert permisos["rol"] == "USUARIO"
-    assert len(permisos["permisos"]) == 4
+    assert len(permisos["permisos"]) == 6
+    assert "movimientos:escribir" in permisos["permisos"]
 
 
 def test_tokens_manipulados_expirados_y_roles_desconocidos(cliente_anonimo):

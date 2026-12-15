@@ -24,6 +24,7 @@ class BackendFalso {
 
   final _usuarios = <String, _Usuario>{};
   final _categorias = <_Categoria>[];
+  final _movimientos = <_Movimiento>[];
   final _accessTokens = <String, String>{};
   final _refreshTokens = <String, String>{};
   int _ids = 0;
@@ -47,6 +48,37 @@ class BackendFalso {
 
   void agregarCategoria(String correo, String nombre) =>
       _categorias.add(_Categoria(++_ids, nombre, correo));
+
+  int idCategoria(String nombre) =>
+      _categorias.firstWhere((c) => c.nombre == nombre).id;
+
+  /// Agrega un gasto (con [categoria]) o un ingreso (con [fuente]).
+  void agregarMovimiento(
+    String correo, {
+    required double monto,
+    String? categoria,
+    String? fuente,
+    String? descripcion,
+    DateTime? fecha,
+  }) {
+    final hoy = DateTime.now();
+    _movimientos.add(
+      _Movimiento(
+        id: ++_ids,
+        duenio: correo,
+        tipo: categoria == null ? 'INGRESO' : 'GASTO',
+        monto: monto,
+        fecha: fecha ?? DateTime(hoy.year, hoy.month, hoy.day),
+        categoria: categoria == null
+            ? null
+            : _categorias.firstWhere((c) => c.nombre == categoria),
+        fuente: fuente,
+        descripcion: descripcion,
+      ),
+    );
+  }
+
+  int get totalMovimientos => _movimientos.length;
 
   /// Simula que todos los access tokens caducaron.
   void caducarAccessTokens() => _accessTokens.clear();
@@ -134,6 +166,10 @@ class BackendFalso {
         return _json(201, categoria.json);
     }
 
+    if (ruta.startsWith('/api/movimientos')) {
+      return _finanzas(peticion, ruta, cuerpo, usuario.correo);
+    }
+
     final partes = ruta.split('/');
     final categoria = partes.length >= 4
         ? _categorias.where((c) => '${c.id}' == partes[3]).firstOrNull
@@ -154,10 +190,88 @@ class BackendFalso {
     }
     if (peticion.method == 'PATCH' && ruta.endsWith('/baja')) {
       categoria.estado = 'ELIMINADA';
+      // RN4: sus gastos pasan a «Otros».
+      final otros = _categorias.firstWhere((c) => c.nombre == 'Otros');
+      for (final m in _movimientos.where((m) => m.categoria == categoria)) {
+        m.categoria = otros;
+      }
       return _json(200, categoria.json);
     }
     return _problema(404, 'Not Found');
   }
+
+  http.Response _finanzas(
+    http.Request peticion,
+    String ruta,
+    Map<String, dynamic> cuerpo,
+    String correo,
+  ) {
+    final hoy = DateTime.now();
+    final consulta = peticion.url.queryParameters;
+    final anio = int.tryParse(consulta['anio'] ?? '') ?? hoy.year;
+    final mes = int.tryParse(consulta['mes'] ?? '') ?? hoy.month;
+    final id = int.tryParse(ruta.split('/').last);
+    bool delMes(DateTime f) => f.year == anio && f.month == mes;
+    final propios = _movimientos.where((m) => m.duenio == correo);
+
+    switch ((peticion.method, ruta)) {
+      case ('GET', '/api/movimientos'):
+        final tipo = consulta['tipo'];
+        final categoriaId = int.tryParse(consulta['categoria_id'] ?? '');
+        final lista =
+            propios
+                .where(
+                  (m) =>
+                      delMes(m.fecha) &&
+                      (tipo == null || m.tipo == tipo) &&
+                      (categoriaId == null || m.categoria?.id == categoriaId),
+                )
+                .toList()
+              ..sort((a, b) {
+                final porFecha = b.fecha.compareTo(a.fecha);
+                return porFecha != 0 ? porFecha : b.id.compareTo(a.id);
+              });
+        return _json(200, [for (final m in lista) m.json]);
+      case ('POST', '/api/movimientos'):
+        final categoria = _categoriaDe(cuerpo, correo);
+        if (cuerpo['tipo'] == 'GASTO' && categoria == null) {
+          return _problema(404, 'No existe la categoría');
+        }
+        final movimiento = _Movimiento(id: ++_ids, duenio: correo)
+          ..aplicar(cuerpo, categoria);
+        _movimientos.add(movimiento);
+        return _json(201, movimiento.json);
+    }
+
+    if (ruta.startsWith('/api/movimientos/')) {
+      final movimiento = propios.where((m) => m.id == id).firstOrNull;
+      if (movimiento == null) {
+        return _problema(404, 'No existe el movimiento $id');
+      }
+      if (peticion.method == 'PUT') {
+        final categoria = _categoriaDe(cuerpo, correo);
+        if (cuerpo['tipo'] == 'GASTO' && categoria == null) {
+          return _problema(404, 'No existe la categoría');
+        }
+        movimiento.aplicar(cuerpo, categoria);
+        return _json(200, movimiento.json);
+      }
+      if (peticion.method == 'DELETE') {
+        _movimientos.remove(movimiento);
+        return http.Response('', 204);
+      }
+    }
+    return _problema(404, 'Not Found');
+  }
+
+  _Categoria? _categoriaDe(Map<String, dynamic> cuerpo, String correo) =>
+      _categorias
+          .where(
+            (c) =>
+                c.id == cuerpo['categoria_id'] &&
+                (c.duenio == null || c.duenio == correo),
+          )
+          .firstOrNull;
 
   bool _duplicada(String nombre, String correo) => _categorias.any(
     (c) =>
@@ -216,7 +330,57 @@ class _Usuario {
       'cuenta:editar',
       'categorias:leer',
       'categorias:escribir',
+      'movimientos:leer',
+      'movimientos:escribir',
     ],
+  };
+}
+
+String _fecha(DateTime f) =>
+    '${f.year}-${f.month.toString().padLeft(2, '0')}-${f.day.toString().padLeft(2, '0')}';
+
+class _Movimiento {
+  _Movimiento({
+    required this.id,
+    required this.duenio,
+    this.tipo = 'GASTO',
+    this.monto = 0,
+    DateTime? fecha,
+    this.categoria,
+    this.fuente,
+    this.descripcion,
+  }) : fecha = fecha ?? DateTime.now();
+
+  final int id;
+  final String duenio;
+  String tipo;
+  double monto;
+  DateTime fecha;
+  _Categoria? categoria;
+  String? fuente;
+  String? descripcion;
+  String origen = 'MANUAL';
+
+  void aplicar(Map<String, dynamic> cuerpo, _Categoria? nueva) {
+    tipo = cuerpo['tipo'] as String;
+    monto = (cuerpo['monto'] as num).toDouble();
+    fecha = DateTime.parse(cuerpo['fecha'] as String);
+    categoria = tipo == 'GASTO' ? nueva : null;
+    fuente = cuerpo['fuente'] as String?;
+    descripcion = cuerpo['descripcion'] as String?;
+    origen = cuerpo['origen'] as String? ?? 'MANUAL';
+  }
+
+  Map<String, Object?> get json => {
+    'id': id,
+    'tipo': tipo,
+    'monto': monto,
+    'fecha': _fecha(fecha),
+    'categoria_id': categoria?.id,
+    'categoria': categoria?.nombre,
+    'fuente': fuente,
+    'descripcion': descripcion,
+    'origen': origen,
   };
 }
 
