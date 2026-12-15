@@ -25,6 +25,7 @@ class BackendFalso {
   final _usuarios = <String, _Usuario>{};
   final _categorias = <_Categoria>[];
   final _movimientos = <_Movimiento>[];
+  final _limites = <_Limite>[];
   final _accessTokens = <String, String>{};
   final _refreshTokens = <String, String>{};
   int _ids = 0;
@@ -74,6 +75,20 @@ class BackendFalso {
             : _categorias.firstWhere((c) => c.nombre == categoria),
         fuente: fuente,
         descripcion: descripcion,
+      ),
+    );
+  }
+
+  void agregarLimite(String correo, String categoria, double monto) {
+    final hoy = DateTime.now();
+    _limites.add(
+      _Limite(
+        ++_ids,
+        correo,
+        _categorias.firstWhere((c) => c.nombre == categoria),
+        hoy.year,
+        hoy.month,
+        monto,
       ),
     );
   }
@@ -166,7 +181,9 @@ class BackendFalso {
         return _json(201, categoria.json);
     }
 
-    if (ruta.startsWith('/api/movimientos')) {
+    if (ruta.startsWith('/api/movimientos') ||
+        ruta.startsWith('/api/limites') ||
+        ruta == '/api/presupuesto') {
       return _finanzas(peticion, ruta, cuerpo, usuario.correo);
     }
 
@@ -190,11 +207,12 @@ class BackendFalso {
     }
     if (peticion.method == 'PATCH' && ruta.endsWith('/baja')) {
       categoria.estado = 'ELIMINADA';
-      // RN4: sus gastos pasan a «Otros».
+      // RN4: sus gastos pasan a «Otros»; RN8: sus límites se retiran.
       final otros = _categorias.firstWhere((c) => c.nombre == 'Otros');
       for (final m in _movimientos.where((m) => m.categoria == categoria)) {
         m.categoria = otros;
       }
+      _limites.removeWhere((l) => l.categoria == categoria);
       return _json(200, categoria.json);
     }
     return _problema(404, 'Not Found');
@@ -241,6 +259,36 @@ class BackendFalso {
           ..aplicar(cuerpo, categoria);
         _movimientos.add(movimiento);
         return _json(201, movimiento.json);
+      case ('GET', '/api/presupuesto'):
+        return _json(200, _resumen(correo, anio, mes));
+      case ('GET', '/api/limites'):
+        return _json(200, [
+          for (final l in _limites)
+            if (l.duenio == correo && l.anio == anio && l.mes == mes) l.json,
+        ]);
+      case ('POST', '/api/limites'):
+        final categoria = _categoriaDe(cuerpo, correo);
+        if (categoria == null) return _problema(404, 'No existe la categoría');
+        final repetido = _limites.any(
+          (l) =>
+              l.duenio == correo &&
+              l.categoria == categoria &&
+              l.anio == cuerpo['anio'] &&
+              l.mes == cuerpo['mes'],
+        );
+        if (repetido) {
+          return _problema(409, 'Esa categoría ya tiene un límite en ese mes');
+        }
+        final limite = _Limite(
+          ++_ids,
+          correo,
+          categoria,
+          cuerpo['anio'] as int,
+          cuerpo['mes'] as int,
+          (cuerpo['monto_limite'] as num).toDouble(),
+        );
+        _limites.add(limite);
+        return _json(201, limite.json);
     }
 
     if (ruta.startsWith('/api/movimientos/')) {
@@ -261,6 +309,20 @@ class BackendFalso {
         return http.Response('', 204);
       }
     }
+    if (ruta.startsWith('/api/limites/')) {
+      final limite = _limites
+          .where((l) => l.id == id && l.duenio == correo)
+          .firstOrNull;
+      if (limite == null) return _problema(404, 'No existe el límite $id');
+      if (peticion.method == 'PUT') {
+        limite.monto = (cuerpo['monto_limite'] as num).toDouble();
+        return _json(200, limite.json);
+      }
+      if (peticion.method == 'DELETE') {
+        _limites.remove(limite);
+        return http.Response('', 204);
+      }
+    }
     return _problema(404, 'Not Found');
   }
 
@@ -272,6 +334,59 @@ class BackendFalso {
                 (c.duenio == null || c.duenio == correo),
           )
           .firstOrNull;
+
+  /// Mismas reglas que el servidor: RN2 (presupuesto = ingresos del mes) y
+  /// RF14 (alerta al 80 %, excedido al superar el límite).
+  Map<String, Object?> _resumen(String correo, int anio, int mes) {
+    final delMes = _movimientos.where(
+      (m) => m.duenio == correo && m.fecha.year == anio && m.fecha.month == mes,
+    );
+    double suma(String tipo) => delMes
+        .where((m) => m.tipo == tipo)
+        .fold(0.0, (total, m) => total + m.monto);
+    final ingresos = suma('INGRESO');
+    final gastos = suma('GASTO');
+    final gastado = <_Categoria, double>{};
+    for (final m in delMes.where((m) => m.tipo == 'GASTO')) {
+      gastado.update(m.categoria!, (t) => t + m.monto, ifAbsent: () => m.monto);
+    }
+    final limites = {
+      for (final l in _limites)
+        if (l.duenio == correo && l.anio == anio && l.mes == mes)
+          l.categoria: l,
+    };
+    final categorias = {...gastado.keys, ...limites.keys}.map((c) {
+      final g = gastado[c] ?? 0;
+      final l = limites[c];
+      return {
+        'categoria_id': c.id,
+        'categoria': c.nombre,
+        'gastado': g,
+        'limite_id': l?.id,
+        'limite': l?.monto,
+        'disponible': l == null ? null : l.monto - g,
+        'porcentaje': l == null ? null : (g * 100 / l.monto).round(),
+        'nivel': l == null
+            ? null
+            : g > l.monto
+            ? 'EXCEDIDO'
+            : g >= l.monto * 0.8
+            ? 'ALERTA'
+            : 'NORMAL',
+      };
+    }).toList();
+    return {
+      'anio': anio,
+      'mes': mes,
+      'ingresos': ingresos,
+      'gastos': gastos,
+      'disponible': ingresos - gastos,
+      'porcentaje_usado': ingresos > 0
+          ? (gastos * 100 / ingresos).round()
+          : null,
+      'categorias': categorias,
+    };
+  }
 
   bool _duplicada(String nombre, String correo) => _categorias.any(
     (c) =>
@@ -332,6 +447,8 @@ class _Usuario {
       'categorias:escribir',
       'movimientos:leer',
       'movimientos:escribir',
+      'presupuesto:leer',
+      'presupuesto:escribir',
     ],
   };
 }
@@ -381,6 +498,33 @@ class _Movimiento {
     'fuente': fuente,
     'descripcion': descripcion,
     'origen': origen,
+  };
+}
+
+class _Limite {
+  _Limite(
+    this.id,
+    this.duenio,
+    this.categoria,
+    this.anio,
+    this.mes,
+    this.monto,
+  );
+
+  final int id;
+  final String duenio;
+  final _Categoria categoria;
+  final int anio;
+  final int mes;
+  double monto;
+
+  Map<String, Object?> get json => {
+    'id': id,
+    'categoria_id': categoria.id,
+    'categoria': categoria.nombre,
+    'anio': anio,
+    'mes': mes,
+    'monto_limite': monto,
   };
 }
 

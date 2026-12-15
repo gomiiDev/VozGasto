@@ -1,8 +1,9 @@
 """Acceso a datos de Movimiento. No contiene reglas de negocio."""
 
 from datetime import date
+from decimal import Decimal
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.movimiento import Movimiento, TipoMovimiento
@@ -38,6 +39,35 @@ class MovimientoRepository:
             Movimiento.id == movimiento_id, Movimiento.usuario_id == usuario_id
         )
         return self._sesion.scalars(consulta).unique().first()
+
+    def totales_por_tipo(
+        self, usuario_id: int, desde: date, hasta: date
+    ) -> dict[TipoMovimiento, Decimal]:
+        consulta = (
+            select(Movimiento.tipo, func.sum(Movimiento.monto))
+            .where(
+                Movimiento.usuario_id == usuario_id,
+                Movimiento.fecha >= desde,
+                Movimiento.fecha <= hasta,
+            )
+            .group_by(Movimiento.tipo)
+        )
+        return {tipo: Decimal(total) for tipo, total in self._sesion.execute(consulta)}
+
+    def gastos_por_categoria(self, usuario_id: int, desde: date, hasta: date) -> dict[int, Decimal]:
+        consulta = (
+            select(Movimiento.categoria_id, func.sum(Movimiento.monto))
+            .where(
+                Movimiento.usuario_id == usuario_id,
+                Movimiento.tipo == TipoMovimiento.GASTO,
+                Movimiento.fecha >= desde,
+                Movimiento.fecha <= hasta,
+            )
+            .group_by(Movimiento.categoria_id)
+        )
+        return {
+            categoria_id: Decimal(total) for categoria_id, total in self._sesion.execute(consulta)
+        }
 
     def reasignar_categoria(self, origen_id: int, destino_id: int) -> None:
         self._sesion.execute(

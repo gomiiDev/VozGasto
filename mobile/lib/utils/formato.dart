@@ -53,3 +53,10 @@ String fechaRelativa(DateTime fecha, {DateTime? hoy}) {
   if (dias == 1) return 'Ayer';
   return fechaLarga(fecha);
 }
+
+/// Días que faltan para terminar el mes, contando el de hoy.
+int diasRestantesDelMes([DateTime? hoy]) {
+  final referencia = hoy ?? DateTime.now();
+  final ultimoDia = DateTime(referencia.year, referencia.month + 1, 0).day;
+  return ultimoDia - referencia.day + 1;
+}

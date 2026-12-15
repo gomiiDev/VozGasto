@@ -73,6 +73,17 @@ abstract final class Validadores {
     return null;
   }
 
+  /// CU13 4a: el límite de una categoría debe ser mayor que 0.
+  static String? limite(String? valor) {
+    final texto = (valor ?? '').trim();
+    if (texto.isEmpty) return 'Escribe el límite.';
+    if (!_monto.hasMatch(texto)) return 'Usa un número con hasta 2 decimales.';
+    if (double.parse(texto.replaceAll(',', '.')) <= 0) {
+      return 'El límite debe ser mayor que 0';
+    }
+    return null;
+  }
+
   /// RF3: un ingreso debe indicar de dónde viene.
   static String? fuente(String? valor) =>
       compactarEspacios(valor ?? '').length < 2

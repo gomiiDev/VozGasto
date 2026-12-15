@@ -20,6 +20,8 @@ PERMISOS_USUARIO = (
     "categorias:escribir",
     "movimientos:leer",
     "movimientos:escribir",
+    "presupuesto:leer",
+    "presupuesto:escribir",
 )
 
 

@@ -57,3 +57,33 @@ class EncabezadoPantalla extends StatelessWidget {
     ],
   );
 }
+
+/// Título de un bloque dentro de una pantalla, con una acción opcional.
+class TituloSeccion extends StatelessWidget {
+  const TituloSeccion(this.texto, {super.key, this.accion, this.alAccion});
+
+  final String texto;
+  final String? accion;
+  final VoidCallback? alAccion;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            texto,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColores.tinta,
+            ),
+          ),
+        ),
+        if (accion != null)
+          TextButton(onPressed: alAccion, child: Text(accion!)),
+      ],
+    ),
+  );
+}

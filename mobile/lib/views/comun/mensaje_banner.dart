@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema/app_tema.dart';
 
-enum TipoMensaje { error, info }
+enum TipoMensaje { error, info, advertencia }
 
 /// Mensaje destacado dentro de un formulario o pantalla.
 class MensajeBanner extends StatelessWidget {
   const MensajeBanner.error(this.texto, {super.key}) : tipo = TipoMensaje.error;
   const MensajeBanner.info(this.texto, {super.key}) : tipo = TipoMensaje.info;
+  const MensajeBanner.advertencia(this.texto, {super.key})
+    : tipo = TipoMensaje.advertencia;
 
   final String texto;
   final TipoMensaje tipo;
@@ -24,6 +26,11 @@ class MensajeBanner extends StatelessWidget {
         AppColores.infoFondo,
         AppColores.infoTexto,
         Icons.info_outline,
+      ),
+      TipoMensaje.advertencia => (
+        AppColores.advertenciaFondo,
+        AppColores.advertenciaTexto,
+        Icons.warning_amber_rounded,
       ),
     };
     return Semantics(
