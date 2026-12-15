@@ -47,6 +47,12 @@ class CategoriaRepository:
             Categoria.clave(existente) == buscada for existente in self._sesion.scalars(consulta)
         )
 
+    def buscar_predefinida(self, nombre: str) -> Categoria | None:
+        consulta = select(Categoria).where(
+            Categoria.predefinida.is_(True), Categoria.nombre == nombre
+        )
+        return self._sesion.scalars(consulta.limit(1)).first()
+
     def existe_predefinida(self, nombre: str) -> bool:
         consulta = select(Categoria.id).where(
             Categoria.predefinida.is_(True), Categoria.nombre == nombre

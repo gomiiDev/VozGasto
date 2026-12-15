@@ -41,6 +41,9 @@ void main() {
 
   Finder campo(String etiqueta) => find.widgetWithText(TextFormField, etiqueta);
 
+  Future<void> irA(WidgetTester tester, String pestana) =>
+      tocar(tester, find.widgetWithText(NavigationDestination, pestana));
+
   testWidgets('el ingreso valida los campos antes de llamar al servidor', (
     tester,
   ) async {
@@ -75,6 +78,8 @@ void main() {
 
     await tester.enterText(campo('Confirmar contraseña'), 'ClaveSegura1');
     await tocar(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
+    expect(find.text('Movimientos'), findsOneWidget);
+    await irA(tester, 'Categorías');
     expect(find.text('Mis categorías'), findsOneWidget);
     expect(find.text('Hola, Luis'), findsOneWidget);
     expect(find.text('Alimentación'), findsOneWidget);
@@ -96,6 +101,7 @@ void main() {
     await tester.enterText(campo('Contraseña'), 'ClaveSegura1');
     await tocar(tester, find.widgetWithText(FilledButton, 'Iniciar sesión'));
 
+    await irA(tester, 'Categorías');
     await tocar(tester, find.widgetWithText(ChoiceChip, 'Mías'));
     expect(find.byTooltip('Opciones de Mascotas'), findsOneWidget);
     await tocar(tester, find.widgetWithText(ChoiceChip, 'Predefinidas'));
@@ -171,7 +177,7 @@ void main() {
     await tester.enterText(campo('Correo electrónico'), 'ana@example.com');
     await tester.enterText(campo('Contraseña'), 'ClaveSegura1');
     await tocar(tester, find.widgetWithText(FilledButton, 'Iniciar sesión'));
-    expect(find.text('Mis categorías'), findsOneWidget);
+    expect(find.text('Movimientos'), findsOneWidget);
     expect(backend.servidores.last, '192.168.1.50:8000');
   });
 }

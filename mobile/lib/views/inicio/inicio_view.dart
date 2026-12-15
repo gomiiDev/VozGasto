@@ -1,91 +1,190 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/categorias_controller.dart';
+import '../../controllers/movimientos_controller.dart';
 import '../../controllers/sesion_controller.dart';
+import '../../models/movimiento.dart';
 import '../../models/usuario.dart';
-import '../../services/categorias_api.dart';
+import '../../services/api_exception.dart';
+import '../../services/servicios.dart';
 import '../categorias/categoria_formulario.dart';
 import '../categorias/categorias_view.dart';
 import '../cuenta/cuenta_view.dart';
+import '../movimientos/movimiento_detalle.dart';
+import '../movimientos/movimiento_formulario_view.dart';
+import '../movimientos/movimientos_view.dart';
+import '../voz/voz_view.dart';
+
+/// Pestañas de la sesión, en el orden de la barra inferior.
+enum Pestana { movimientos, categorias, cuenta }
 
 /// Contenedor de la sesión autenticada con navegación inferior.
 ///
-/// Es dueño del [CategoriasController]: nace al ingresar y se libera al salir.
+/// Es dueño de los controladores de la sesión: nacen al ingresar y se
+/// liberan al salir, así nunca quedan datos de una cuenta a la vista de otra.
 class InicioView extends StatefulWidget {
-  const InicioView({
-    super.key,
-    required this.sesion,
-    required this.categoriasApi,
-  });
+  const InicioView({super.key, required this.sesion, required this.servicios});
 
   final SesionController sesion;
-  final CategoriasApi categoriasApi;
+  final Servicios servicios;
 
   @override
   State<InicioView> createState() => _InicioViewState();
 }
 
 class _InicioViewState extends State<InicioView> {
-  late final _categorias = CategoriasController(widget.categoriasApi);
-  int _pestana = 0;
+  late final _categorias = CategoriasController(widget.servicios.categorias);
+  late final _movimientos = MovimientosController(widget.servicios.movimientos);
+  Pestana _pestana = Pestana.movimientos;
 
   @override
   void initState() {
     super.initState();
     _categorias.cargar();
+    _movimientos.cargar();
   }
 
   @override
   void dispose() {
     _categorias.dispose();
+    _movimientos.dispose();
     super.dispose();
+  }
+
+  Usuario? get _usuario => widget.sesion.usuario;
+
+  bool get _puedeRegistrar =>
+      _usuario?.puede(Permisos.movimientosEscribir) ?? false;
+
+  void _ir(Pestana pestana) {
+    // Dar de baja una categoría pasa sus gastos a «Otros» (RN4): al salir
+    // de Categorías se recarga el historial.
+    if (_pestana == Pestana.categorias && pestana != Pestana.categorias) {
+      _movimientos.cargar();
+    }
+    setState(() => _pestana = pestana);
+  }
+
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
   }
 
   Future<void> _nuevaCategoria() async {
     final mensaje = await mostrarFormularioCategoria(context, _categorias);
-    if (mensaje == null || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(mensaje)));
+    if (mensaje != null) _avisar(mensaje);
   }
+
+  Future<void> _registrar([TipoMovimiento tipo = TipoMovimiento.gasto]) async {
+    final guardado = await abrirFormularioMovimiento(
+      context,
+      categorias: _categorias.activas,
+      tipo: tipo,
+      alGuardar: _movimientos.registrar,
+    );
+    if (guardado) _avisar('Movimiento registrado.');
+  }
+
+  Future<void> _abrirMovimiento(Movimiento movimiento) async {
+    final accion = await mostrarDetalleMovimiento(
+      context,
+      movimiento,
+      puedeEditar: _puedeRegistrar,
+    );
+    if (!mounted) return;
+    switch (accion) {
+      case AccionMovimiento.editar:
+        final guardado = await abrirFormularioMovimiento(
+          context,
+          categorias: _categorias.activas,
+          movimiento: movimiento,
+          alGuardar: (datos) => _movimientos.editar(movimiento, datos),
+        );
+        if (guardado) _avisar('Cambios guardados.');
+      case AccionMovimiento.eliminar:
+        try {
+          await _movimientos.eliminar(movimiento);
+          _avisar('Movimiento eliminado.');
+        } on ApiException catch (error) {
+          _avisar(error.mensaje);
+        }
+      case null:
+        break;
+    }
+  }
+
+  void _dictar() => abrirRegistroPorVoz(
+    context,
+    alEscribir: _puedeRegistrar ? _registrar : null,
+  );
+
+  Widget? _botonFlotante(bool puedeEscribirCategorias) => switch (_pestana) {
+    Pestana.movimientos => FloatingActionButton.extended(
+      heroTag: 'dictar',
+      onPressed: _dictar,
+      icon: const Icon(Icons.mic_rounded),
+      label: const Text('Dictar'),
+    ),
+    Pestana.categorias when puedeEscribirCategorias =>
+      FloatingActionButton.extended(
+        heroTag: 'nueva-categoria',
+        onPressed: _nuevaCategoria,
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva categoría'),
+      ),
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final usuario = widget.sesion.usuario;
+    final usuario = _usuario;
     if (usuario == null) return const SizedBox.shrink();
     final puedeEscribir = usuario.puede(Permisos.categoriasEscribir);
     return Scaffold(
-      appBar: AppBar(title: Text(_pestana == 0 ? 'Voz Gasto' : 'Mi cuenta')),
+      appBar: AppBar(
+        title: Text(_pestana == Pestana.cuenta ? 'Mi cuenta' : 'Voz Gasto'),
+      ),
       body: SafeArea(
         top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: IndexedStack(
-              index: _pestana,
-              children: [
-                CategoriasView(
-                  controller: _categorias,
-                  nombreUsuario: usuario.nombre,
-                  puedeEscribir: puedeEscribir,
-                ),
-                CuentaView(sesion: widget.sesion),
-              ],
+            child: ListenableBuilder(
+              // Los formularios y filtros usan la lista de categorías.
+              listenable: _categorias,
+              builder: (context, _) => IndexedStack(
+                index: _pestana.index,
+                children: [
+                  MovimientosView(
+                    controller: _movimientos,
+                    categorias: _categorias.todas,
+                    alRegistrar: _puedeRegistrar ? _registrar : null,
+                    alTocar: _abrirMovimiento,
+                  ),
+                  CategoriasView(
+                    controller: _categorias,
+                    nombreUsuario: usuario.nombre,
+                    puedeEscribir: puedeEscribir,
+                  ),
+                  CuentaView(sesion: widget.sesion),
+                ],
+              ),
             ),
           ),
         ),
       ),
-      floatingActionButton: _pestana == 0 && puedeEscribir
-          ? FloatingActionButton.extended(
-              onPressed: _nuevaCategoria,
-              icon: const Icon(Icons.add),
-              label: const Text('Nueva categoría'),
-            )
-          : null,
+      floatingActionButton: _botonFlotante(puedeEscribir),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana,
-        onDestinationSelected: (indice) => setState(() => _pestana = indice),
+        selectedIndex: _pestana.index,
+        onDestinationSelected: (indice) => _ir(Pestana.values[indice]),
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Historial',
+          ),
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
             selectedIcon: Icon(Icons.folder),

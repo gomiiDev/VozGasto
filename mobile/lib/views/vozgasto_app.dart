@@ -84,7 +84,7 @@ class _VozGastoAppState extends State<VozGastoApp> {
         ),
         EstadoSesion.autenticada => InicioView(
           sesion: _sesion,
-          categoriasApi: widget.servicios.categorias,
+          servicios: widget.servicios,
         ),
       },
     ),

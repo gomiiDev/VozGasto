@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import 'api_client.dart';
 import 'auth_api.dart';
 import 'categorias_api.dart';
+import 'movimientos_api.dart';
 import 'servidor_store.dart';
 import 'session_store.dart';
 
@@ -13,6 +14,7 @@ class Servicios {
   Servicios.desde(this.api, {ServidorStore? servidor})
     : auth = AuthApi(api),
       categorias = CategoriasApi(api),
+      movimientos = MovimientosApi(api),
       _servidor = servidor ?? ServidorEnMemoria();
 
   factory Servicios.crear({
@@ -32,6 +34,7 @@ class Servicios {
   final ApiClient api;
   final AuthApi auth;
   final CategoriasApi categorias;
+  final MovimientosApi movimientos;
   final ServidorStore _servidor;
 
   String get servidorActual => api.baseUrl;

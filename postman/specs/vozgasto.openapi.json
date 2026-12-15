@@ -629,6 +629,376 @@
           }
         }
       }
+    },
+    "/api/movimientos": {
+      "get": {
+        "tags": [
+          "Movimientos"
+        ],
+        "summary": "Historial del mes, filtrable por tipo y categoría",
+        "operationId": "listar_api_movimientos_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anio"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mes"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TipoMovimiento"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "categoria_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovimientoResponse"
+                  },
+                  "title": "Response Listar Api Movimientos Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Movimientos"
+        ],
+        "summary": "Registrar un ingreso o un gasto",
+        "operationId": "crear_api_movimientos_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovimientoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "409": {
+            "description": "Viola una regla de negocio",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/movimientos/{movimiento_id}": {
+      "get": {
+        "tags": [
+          "Movimientos"
+        ],
+        "summary": "Obtener un movimiento",
+        "operationId": "obtener_api_movimientos__movimiento_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "movimiento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Identificador del movimiento",
+              "title": "Movimiento Id"
+            },
+            "description": "Identificador del movimiento"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Movimientos"
+        ],
+        "summary": "Editar un movimiento",
+        "operationId": "actualizar_api_movimientos__movimiento_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "movimiento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Identificador del movimiento",
+              "title": "Movimiento Id"
+            },
+            "description": "Identificador del movimiento"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovimientoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "409": {
+            "description": "Viola una regla de negocio",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Movimientos"
+        ],
+        "summary": "Eliminar un movimiento",
+        "operationId": "eliminar_api_movimientos__movimiento_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "movimiento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Identificador del movimiento",
+              "title": "Movimiento Id"
+            },
+            "description": "Identificador del movimiento"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -750,6 +1120,185 @@
           "contrasena"
         ],
         "title": "LoginRequest"
+      },
+      "MovimientoRequest": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoMovimiento"
+          },
+          "monto": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "origen": {
+            "$ref": "#/components/schemas/OrigenMovimiento",
+            "default": "MANUAL"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "monto",
+          "fecha"
+        ],
+        "title": "MovimientoRequest",
+        "description": "Datos para registrar o editar un ingreso (RF3) o un gasto (RF4).",
+        "examples": [
+          {
+            "categoria_id": 1,
+            "descripcion": "Almuerzo",
+            "fecha": "2026-12-15",
+            "monto": 4.5,
+            "tipo": "GASTO"
+          },
+          {
+            "fecha": "2026-12-01",
+            "fuente": "Sueldo",
+            "monto": 450,
+            "tipo": "INGRESO"
+          }
+        ]
+      },
+      "MovimientoResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoMovimiento"
+          },
+          "monto": {
+            "type": "number",
+            "title": "Monto"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "origen": {
+            "$ref": "#/components/schemas/OrigenMovimiento"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "monto",
+          "fecha",
+          "categoria_id",
+          "categoria",
+          "fuente",
+          "descripcion",
+          "origen"
+        ],
+        "title": "MovimientoResponse",
+        "description": "Movimiento tal como lo ve el cliente. No expone el usuario dueño."
+      },
+      "OrigenMovimiento": {
+        "type": "string",
+        "enum": [
+          "MANUAL",
+          "VOZ"
+        ],
+        "title": "OrigenMovimiento"
       },
       "PerfilRequest": {
         "properties": {
@@ -884,6 +1433,14 @@
           "usuario"
         ],
         "title": "SesionResponse"
+      },
+      "TipoMovimiento": {
+        "type": "string",
+        "enum": [
+          "INGRESO",
+          "GASTO"
+        ],
+        "title": "TipoMovimiento"
       },
       "UsuarioResponse": {
         "properties": {
