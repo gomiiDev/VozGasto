@@ -4,7 +4,7 @@ from alembic import context
 
 from app.core.config import get_settings
 from app.core.database import Base, crear_engine
-from app.models import categoria, movimiento, usuario  # noqa: F401
+from app.models import categoria, limite, movimiento, usuario  # noqa: F401
 
 settings = get_settings()
 

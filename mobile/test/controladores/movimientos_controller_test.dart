@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vozgasto/controllers/movimientos_controller.dart';
+import 'package:vozgasto/controllers/resumen_controller.dart';
 import 'package:vozgasto/models/movimiento.dart';
+import 'package:vozgasto/models/presupuesto.dart';
 import 'package:vozgasto/services/api_client.dart';
 import 'package:vozgasto/services/servicios.dart';
 
@@ -11,6 +13,7 @@ void main() {
   const correo = 'ana@example.com';
   late BackendFalso backend;
   late Servicios servicios;
+  late ResumenController resumen;
   late MovimientosController movimientos;
   final hoy = DateTime.now();
 
@@ -29,12 +32,17 @@ void main() {
       ),
     );
     await servicios.auth.ingresar(correo: correo, contrasena: 'ClaveSegura1');
-    movimientos = MovimientosController(servicios.movimientos);
-    await movimientos.cargar();
+    resumen = ResumenController(servicios.presupuesto, servicios.movimientos);
+    movimientos = MovimientosController(
+      servicios.movimientos,
+      alCambiar: resumen.cargar,
+    );
+    await Future.wait([resumen.cargar(), movimientos.cargar()]);
   });
 
   tearDown(() {
     movimientos.dispose();
+    resumen.dispose();
   });
 
   test('carga solo los movimientos propios del mes (RN6)', () {
@@ -43,7 +51,7 @@ void main() {
     expect(movimientos.gastos, 40);
   });
 
-  test('registrar actualiza la lista y los totales del mes', () async {
+  test('registrar recalcula el saldo (CU15)', () async {
     await movimientos.registrar(
       MovimientoDatos(
         tipo: TipoMovimiento.gasto,
@@ -52,9 +60,10 @@ void main() {
         categoriaId: backend.idCategoria('Alimentación'),
       ),
     );
+    await resumen.cargar();
 
     expect(movimientos.visibles, hasLength(3));
-    expect(movimientos.gastos, 50);
+    expect(resumen.resumen!.disponible, 450);
   });
 
   test('editar y eliminar actualizan la lista', () async {
@@ -90,6 +99,22 @@ void main() {
   test('busca por texto sin distinguir tildes', () {
     movimientos.buscar('SUELDO');
     expect(movimientos.visibles.single.fuente, 'Sueldo');
+  });
+
+  test('guardar un límite lo crea y luego lo cambia', () async {
+    final alimentacion = backend.idCategoria('Alimentación');
+    await resumen.guardarLimite(alimentacion, 50);
+    var saldo = resumen.resumen!.conLimite.single;
+    expect(saldo.porcentaje, 80);
+    expect(saldo.nivel, NivelLimite.alerta);
+
+    await resumen.guardarLimite(alimentacion, 30);
+    saldo = resumen.resumen!.conLimite.single;
+    expect(saldo.nivel, NivelLimite.excedido);
+    expect(resumen.limites, hasLength(1));
+
+    await resumen.quitarLimite(alimentacion);
+    expect(resumen.resumen!.conLimite, isEmpty);
   });
 
   test(

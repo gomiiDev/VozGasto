@@ -3,6 +3,7 @@
 from app.exceptions.errores import RecursoNoEncontradoError, ReglaNegocioError
 from app.models.categoria import Categoria, EstadoCategoria
 from app.repositories.categoria_repository import CategoriaRepository
+from app.repositories.limite_repository import LimiteRepository
 from app.repositories.movimiento_repository import MovimientoRepository
 from app.schemas.categoria import CategoriaRequest, CategoriaResponse
 
@@ -19,10 +20,12 @@ class CategoriaService:
         repositorio: CategoriaRepository,
         usuario_id: int,
         movimientos: MovimientoRepository | None = None,
+        limites: LimiteRepository | None = None,
     ) -> None:
         self._repo = repositorio
         self._usuario_id = usuario_id
         self._movimientos = movimientos
+        self._limites = limites
 
     def listar(self, estado: EstadoCategoria | None = None) -> list[CategoriaResponse]:
         return [CategoriaResponse.desde(c) for c in self._repo.listar(self._usuario_id, estado)]
@@ -45,11 +48,13 @@ class CategoriaService:
 
     def dar_de_baja(self, categoria_id: int) -> CategoriaResponse:
         categoria = self._buscar_modificable(categoria_id)
-        # Baja lógica: sus movimientos pasan a "Otros" (RN4).
+        # Baja lógica: sus movimientos pasan a "Otros" (RN4) y sus límites se retiran (RN8).
         if self._movimientos is not None:
             otros = self._repo.buscar_predefinida(CATEGORIA_DESTINO_BAJA)
             if otros is not None:
                 self._movimientos.reasignar_categoria(categoria.id, otros.id)
+        if self._limites is not None:
+            self._limites.retirar_de_categoria(categoria.id)
         categoria.dar_de_baja()
         self._repo.confirmar()
         return CategoriaResponse.desde(categoria)

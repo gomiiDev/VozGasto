@@ -8,7 +8,7 @@ import 'package:vozgasto/views/vozgasto_app.dart';
 import '../soporte/almacen_en_memoria.dart';
 import '../soporte/backend_falso.dart';
 
-/// Historial, registro manual y voz contra el backend falso.
+/// Inicio, historial, presupuesto y voz contra el backend falso.
 void main() {
   const correo = 'ana@example.com';
   late BackendFalso backend;
@@ -56,11 +56,34 @@ void main() {
     await tocar(tester, find.text(opcion).last);
   }
 
-  testWidgets('registra un gasto y aparece en el historial', (tester) async {
+  testWidgets('inicio muestra el saldo calculado con los ingresos (RN2)', (
+    tester,
+  ) async {
+    backend
+      ..agregarMovimiento(correo, monto: 500, fuente: 'Sueldo')
+      ..agregarMovimiento(
+        correo,
+        monto: 125,
+        categoria: 'Alimentación',
+        descripcion: 'Supermercado',
+      );
     await ingresar(tester);
-    expect(find.text('Movimientos'), findsOneWidget);
 
-    await tocar(tester, find.byTooltip('Registrar manualmente'));
+    expect(find.text('Tu mes'), findsOneWidget);
+    expect(find.text(r'$375,00'), findsOneWidget);
+    expect(find.text(r'de $500,00 de ingresos este mes'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Supermercado'), 300);
+    expect(find.text('Supermercado'), findsOneWidget);
+  });
+
+  testWidgets('registra un gasto y aparece en inicio', (tester) async {
+    await ingresar(tester);
+    expect(
+      find.text('Aún no registras movimientos este mes', skipOffstage: false),
+      findsOneWidget,
+    );
+
+    await tocar(tester, find.text('Gasto'));
     expect(find.text('Nuevo gasto'), findsOneWidget);
     await tocar(tester, find.text('Guardar gasto'));
     expect(find.text('Escribe el monto.'), findsOneWidget);
@@ -76,12 +99,12 @@ void main() {
 
     expect(find.text('Movimiento registrado.'), findsOneWidget);
     expect(backend.totalMovimientos, 1);
-    expect(find.text('Almuerzo', skipOffstage: false), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Almuerzo'), 300);
+    expect(find.text('Almuerzo'), findsOneWidget);
   });
 
   testWidgets('un ingreso pide su fuente (RF3)', (tester) async {
     await ingresar(tester);
-    await tocar(tester, find.byTooltip('Registrar manualmente'));
     await tocar(tester, find.text('Ingreso'));
 
     expect(find.text('Nuevo ingreso'), findsOneWidget);
@@ -96,7 +119,7 @@ void main() {
     );
     await tocar(tester, find.text('Guardar ingreso'));
     expect(find.text('Movimiento registrado.'), findsOneWidget);
-    expect(find.text(r'+$450,00'), findsWidgets);
+    expect(find.text(r'$450,00'), findsOneWidget);
   });
 
   testWidgets('el historial edita y elimina con confirmación (RF5, RF6)', (
@@ -152,6 +175,40 @@ void main() {
     expect(find.text('Medicinas'), findsOneWidget);
     expect(find.text('Taxi', skipOffstage: false), findsNothing);
     expect(backend.peticiones.last, 'GET /api/movimientos');
+  });
+
+  testWidgets('presupuesto avisa excesos y define límites (CU13, RF14)', (
+    tester,
+  ) async {
+    backend
+      ..agregarMovimiento(correo, monto: 400, fuente: 'Sueldo')
+      ..agregarMovimiento(correo, monto: 25, categoria: 'Servicios')
+      ..agregarLimite(correo, 'Servicios', 24);
+    await ingresar(tester);
+    await irA(tester, 'Presupuesto');
+
+    expect(
+      find.text(r'Superaste el límite de Servicios por $1,00.'),
+      findsOneWidget,
+    );
+
+    await tocar(tester, find.byTooltip('Definir límite'));
+    await elegir(tester, 'Alimentación');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Límite mensual'),
+      '0',
+    );
+    await tocar(tester, find.text('Guardar límite'));
+    expect(find.text('El límite debe ser mayor que 0'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Límite mensual'),
+      '50',
+    );
+    await tocar(tester, find.text('Guardar límite'));
+    expect(find.text('Límite guardado.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(r'$0,00 de $50,00'), 300);
+    expect(find.text(r'$0,00 de $50,00'), findsOneWidget);
   });
 
   testWidgets('la voz avisa que aún no está disponible y ofrece escribir', (

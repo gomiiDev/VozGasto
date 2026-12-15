@@ -6,6 +6,8 @@ abstract final class Permisos {
   static const categoriasEscribir = 'categorias:escribir';
   static const movimientosLeer = 'movimientos:leer';
   static const movimientosEscribir = 'movimientos:escribir';
+  static const presupuestoLeer = 'presupuesto:leer';
+  static const presupuestoEscribir = 'presupuesto:escribir';
 }
 
 class Usuario {

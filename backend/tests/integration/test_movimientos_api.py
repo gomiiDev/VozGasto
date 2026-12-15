@@ -157,11 +157,21 @@ def test_sin_token_responde_401(cliente_anonimo):
 def test_baja_de_categoria_pasa_sus_gastos_a_otros(cliente):
     categoria = cliente.post("/api/categorias", json={"nombre": "Mascotas"}).json()
     movimiento = crear(cliente, gasto(categoria_id=categoria["id"]))
+    cliente.post(
+        "/api/limites",
+        json={
+            "categoria_id": categoria["id"],
+            "anio": HOY.year,
+            "mes": HOY.month,
+            "monto_limite": 50,
+        },
+    )
 
     cliente.patch(f"/api/categorias/{categoria['id']}/baja")
 
-    # RN4: sus movimientos pasan a Otros.
+    # RN4: sus movimientos pasan a Otros; RN8: su límite se retira.
     assert cliente.get(f"{RUTA}/{movimiento['id']}").json()["categoria_id"] == ID_OTROS
+    assert cliente.get("/api/limites").json() == []
 
 
 def test_no_se_registra_en_categoria_dada_de_baja(cliente):

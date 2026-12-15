@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/categorias_controller.dart';
 import '../../controllers/movimientos_controller.dart';
+import '../../controllers/resumen_controller.dart';
 import '../../controllers/sesion_controller.dart';
 import '../../models/movimiento.dart';
 import '../../models/usuario.dart';
@@ -13,10 +14,12 @@ import '../cuenta/cuenta_view.dart';
 import '../movimientos/movimiento_detalle.dart';
 import '../movimientos/movimiento_formulario_view.dart';
 import '../movimientos/movimientos_view.dart';
+import '../presupuesto/presupuesto_view.dart';
+import '../resumen/resumen_view.dart';
 import '../voz/voz_view.dart';
 
 /// Pestañas de la sesión, en el orden de la barra inferior.
-enum Pestana { movimientos, categorias, cuenta }
+enum Pestana { inicio, movimientos, presupuesto, categorias, cuenta }
 
 /// Contenedor de la sesión autenticada con navegación inferior.
 ///
@@ -34,19 +37,29 @@ class InicioView extends StatefulWidget {
 
 class _InicioViewState extends State<InicioView> {
   late final _categorias = CategoriasController(widget.servicios.categorias);
-  late final _movimientos = MovimientosController(widget.servicios.movimientos);
-  Pestana _pestana = Pestana.movimientos;
+  late final _resumen = ResumenController(
+    widget.servicios.presupuesto,
+    widget.servicios.movimientos,
+  );
+  // Cada cambio en un movimiento recalcula los saldos (CU15).
+  late final _movimientos = MovimientosController(
+    widget.servicios.movimientos,
+    alCambiar: _resumen.cargar,
+  );
+  Pestana _pestana = Pestana.inicio;
 
   @override
   void initState() {
     super.initState();
     _categorias.cargar();
+    _resumen.cargar();
     _movimientos.cargar();
   }
 
   @override
   void dispose() {
     _categorias.dispose();
+    _resumen.dispose();
     _movimientos.dispose();
     super.dispose();
   }
@@ -57,9 +70,10 @@ class _InicioViewState extends State<InicioView> {
       _usuario?.puede(Permisos.movimientosEscribir) ?? false;
 
   void _ir(Pestana pestana) {
-    // Dar de baja una categoría pasa sus gastos a «Otros» (RN4): al salir
-    // de Categorías se recarga el historial.
+    // Dar de baja una categoría pasa sus gastos a «Otros» y retira su
+    // límite (RN4, RN8): al salir de Categorías se recargan los saldos.
     if (_pestana == Pestana.categorias && pestana != Pestana.categorias) {
+      _resumen.cargar();
       _movimientos.cargar();
     }
     setState(() => _pestana = pestana);
@@ -121,7 +135,7 @@ class _InicioViewState extends State<InicioView> {
   );
 
   Widget? _botonFlotante(bool puedeEscribirCategorias) => switch (_pestana) {
-    Pestana.movimientos => FloatingActionButton.extended(
+    Pestana.inicio || Pestana.movimientos => FloatingActionButton.extended(
       heroTag: 'dictar',
       onPressed: _dictar,
       icon: const Icon(Icons.mic_rounded),
@@ -157,11 +171,25 @@ class _InicioViewState extends State<InicioView> {
               builder: (context, _) => IndexedStack(
                 index: _pestana.index,
                 children: [
+                  ResumenView(
+                    controller: _resumen,
+                    nombreUsuario: usuario.nombre,
+                    alDictar: _dictar,
+                    alRegistrar: _puedeRegistrar ? _registrar : null,
+                    alTocarMovimiento: _abrirMovimiento,
+                    alVerMovimientos: () => _ir(Pestana.movimientos),
+                    alVerPresupuesto: () => _ir(Pestana.presupuesto),
+                  ),
                   MovimientosView(
                     controller: _movimientos,
                     categorias: _categorias.todas,
                     alRegistrar: _puedeRegistrar ? _registrar : null,
                     alTocar: _abrirMovimiento,
+                  ),
+                  PresupuestoView(
+                    controller: _resumen,
+                    categorias: _categorias.activas,
+                    puedeEditar: usuario.puede(Permisos.presupuestoEscribir),
                   ),
                   CategoriasView(
                     controller: _categorias,
@@ -181,9 +209,19 @@ class _InicioViewState extends State<InicioView> {
         onDestinationSelected: (indice) => _ir(Pestana.values[indice]),
         destinations: const [
           NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long),
             label: 'Historial',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.savings_outlined),
+            selectedIcon: Icon(Icons.savings),
+            label: 'Presupuesto',
           ),
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),

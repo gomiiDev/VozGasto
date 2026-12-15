@@ -78,7 +78,7 @@ void main() {
 
     await tester.enterText(campo('Confirmar contraseña'), 'ClaveSegura1');
     await tocar(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.text('Tu mes'), findsOneWidget);
     await irA(tester, 'Categorías');
     expect(find.text('Mis categorías'), findsOneWidget);
     expect(find.text('Hola, Luis'), findsOneWidget);
@@ -177,7 +177,7 @@ void main() {
     await tester.enterText(campo('Correo electrónico'), 'ana@example.com');
     await tester.enterText(campo('Contraseña'), 'ClaveSegura1');
     await tocar(tester, find.widgetWithText(FilledButton, 'Iniciar sesión'));
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.text('Tu mes'), findsOneWidget);
     expect(backend.servidores.last, '192.168.1.50:8000');
   });
 }

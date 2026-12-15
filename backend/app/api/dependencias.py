@@ -13,11 +13,13 @@ from app.core.config import Settings
 from app.core.database import sesion_por_peticion
 from app.models.usuario import Sesion, Usuario
 from app.repositories.categoria_repository import CategoriaRepository
+from app.repositories.limite_repository import LimiteRepository
 from app.repositories.movimiento_repository import MovimientoRepository
 from app.repositories.usuario_repository import UsuarioRepository
 from app.services.auth_service import AuthService, no_autorizado, vigente
 from app.services.categoria_service import CategoriaService
 from app.services.movimiento_service import MovimientoService
+from app.services.presupuesto_service import PresupuestoService
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -82,6 +84,7 @@ def obtener_categoria_service(
         CategoriaRepository(sesion),
         usuario.id,
         movimientos=MovimientoRepository(sesion),
+        limites=LimiteRepository(sesion),
     )
 
 
@@ -90,3 +93,15 @@ def obtener_movimiento_service(
     usuario: Annotated[Usuario, Depends(exigir_permiso("movimientos:leer"))],
 ) -> MovimientoService:
     return MovimientoService(MovimientoRepository(sesion), CategoriaRepository(sesion), usuario.id)
+
+
+def obtener_presupuesto_service(
+    sesion: Annotated[Session, Depends(obtener_sesion)],
+    usuario: Annotated[Usuario, Depends(exigir_permiso("presupuesto:leer"))],
+) -> PresupuestoService:
+    return PresupuestoService(
+        MovimientoRepository(sesion),
+        LimiteRepository(sesion),
+        CategoriaRepository(sesion),
+        usuario.id,
+    )

@@ -29,6 +29,11 @@ void main() {
     test('mesYAnio empieza con mayúscula', () {
       expect(mesYAnio(hoy), 'Diciembre 2026');
     });
+
+    test('diasRestantesDelMes cuenta el día de hoy', () {
+      expect(diasRestantesDelMes(hoy), 17);
+      expect(diasRestantesDelMes(DateTime(2026, 2, 28)), 1);
+    });
   });
 
   group('Validadores.monto', () {
@@ -52,6 +57,11 @@ void main() {
       expect(Validadores.monto('10000'), isNull);
       expect(Validadores.monto('10000,01'), r'El monto máximo es $10.000.');
     });
+  });
+
+  test('CU13 4a: el límite debe ser mayor que 0', () {
+    expect(Validadores.limite('0'), 'El límite debe ser mayor que 0');
+    expect(Validadores.limite('200'), isNull);
   });
 
   test('RF3: el ingreso necesita una fuente', () {

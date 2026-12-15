@@ -999,6 +999,357 @@
           }
         }
       }
+    },
+    "/api/presupuesto": {
+      "get": {
+        "tags": [
+          "Presupuesto"
+        ],
+        "summary": "Saldo disponible total y por categoría del mes",
+        "operationId": "resumen_api_presupuesto_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anio"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenMesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/limites": {
+      "get": {
+        "tags": [
+          "Presupuesto"
+        ],
+        "summary": "Límites por categoría del mes",
+        "operationId": "listar_limites_api_limites_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anio"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LimiteResponse"
+                  },
+                  "title": "Response Listar Limites Api Limites Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Presupuesto"
+        ],
+        "summary": "Definir el límite de una categoría en un mes",
+        "operationId": "crear_limite_api_limites_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimiteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimiteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "409": {
+            "description": "Viola una regla de negocio",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/limites/{limite_id}": {
+      "put": {
+        "tags": [
+          "Presupuesto"
+        ],
+        "summary": "Cambiar el monto de un límite",
+        "operationId": "cambiar_limite_api_limites__limite_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Identificador del límite",
+              "title": "Limite Id"
+            },
+            "description": "Identificador del límite"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimiteCambioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimiteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Presupuesto"
+        ],
+        "summary": "Quitar un límite",
+        "operationId": "eliminar_limite_api_limites__limite_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Identificador del límite",
+              "title": "Limite Id"
+            },
+            "description": "Identificador del límite"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "No existe o es de otro usuario",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1097,6 +1448,118 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LimiteCambioRequest": {
+        "properties": {
+          "monto_limite": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto Limite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "monto_limite"
+        ],
+        "title": "LimiteCambioRequest",
+        "description": "Cambia el monto de un límite existente."
+      },
+      "LimiteRequest": {
+        "properties": {
+          "categoria_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Categoria Id"
+          },
+          "anio": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2000.0,
+            "title": "Anio"
+          },
+          "mes": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Mes"
+          },
+          "monto_limite": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monto Limite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "categoria_id",
+          "anio",
+          "mes",
+          "monto_limite"
+        ],
+        "title": "LimiteRequest",
+        "description": "Define el límite de una categoría en un mes (CU13).",
+        "examples": [
+          {
+            "anio": 2026,
+            "categoria_id": 1,
+            "mes": 12,
+            "monto_limite": 120
+          }
+        ]
+      },
+      "LimiteResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "categoria_id": {
+            "type": "integer",
+            "title": "Categoria Id"
+          },
+          "categoria": {
+            "type": "string",
+            "title": "Categoria"
+          },
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "mes": {
+            "type": "integer",
+            "title": "Mes"
+          },
+          "monto_limite": {
+            "type": "number",
+            "title": "Monto Limite"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "categoria_id",
+          "categoria",
+          "anio",
+          "mes",
+          "monto_limite"
+        ],
+        "title": "LimiteResponse"
       },
       "LoginRequest": {
         "properties": {
@@ -1292,6 +1755,16 @@
         "title": "MovimientoResponse",
         "description": "Movimiento tal como lo ve el cliente. No expone el usuario dueño."
       },
+      "NivelLimite": {
+        "type": "string",
+        "enum": [
+          "NORMAL",
+          "ALERTA",
+          "EXCEDIDO"
+        ],
+        "title": "NivelLimite",
+        "description": "RF14: aviso al llegar al 80 % y al superar el límite."
+      },
       "OrigenMovimiento": {
         "type": "string",
         "enum": [
@@ -1382,6 +1855,138 @@
           "nombre"
         ],
         "title": "RegistroRequest"
+      },
+      "ResumenMesResponse": {
+        "properties": {
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "mes": {
+            "type": "integer",
+            "title": "Mes"
+          },
+          "ingresos": {
+            "type": "number",
+            "title": "Ingresos"
+          },
+          "gastos": {
+            "type": "number",
+            "title": "Gastos"
+          },
+          "disponible": {
+            "type": "number",
+            "title": "Disponible"
+          },
+          "porcentaje_usado": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porcentaje Usado"
+          },
+          "categorias": {
+            "items": {
+              "$ref": "#/components/schemas/SaldoCategoriaResponse"
+            },
+            "type": "array",
+            "title": "Categorias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anio",
+          "mes",
+          "ingresos",
+          "gastos",
+          "disponible",
+          "porcentaje_usado",
+          "categorias"
+        ],
+        "title": "ResumenMesResponse",
+        "description": "Saldo del mes: el presupuesto son los ingresos del mes (RN2)."
+      },
+      "SaldoCategoriaResponse": {
+        "properties": {
+          "categoria_id": {
+            "type": "integer",
+            "title": "Categoria Id"
+          },
+          "categoria": {
+            "type": "string",
+            "title": "Categoria"
+          },
+          "gastado": {
+            "type": "number",
+            "title": "Gastado"
+          },
+          "limite_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite Id"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite"
+          },
+          "disponible": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disponible"
+          },
+          "porcentaje": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porcentaje"
+          },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelLimite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "categoria_id",
+          "categoria",
+          "gastado"
+        ],
+        "title": "SaldoCategoriaResponse",
+        "description": "Gasto del mes en una categoría y, si tiene límite, su disponible (RF13)."
       },
       "SaludResponse": {
         "properties": {

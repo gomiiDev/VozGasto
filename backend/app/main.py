@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from anyio import to_thread
 from fastapi import FastAPI
 
-from app.api import auth, categorias, movimientos, salud
+from app.api import auth, categorias, movimientos, presupuesto, salud
 from app.core.config import Settings, get_settings
 from app.core.database import (
     Base,
@@ -20,6 +20,7 @@ from app.core.seguridad import agregar_cabeceras_seguridad
 from app.exceptions.manejadores import registrar_manejadores
 from app.models import (
     categoria,  # noqa: F401  (registra la tabla en Base.metadata)
+    limite,  # noqa: F401
     movimiento,  # noqa: F401
     usuario,  # noqa: F401
 )
@@ -65,6 +66,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(categorias.router)
     app.include_router(movimientos.router)
+    app.include_router(presupuesto.router)
     return app
 
 
