@@ -11,7 +11,7 @@ Arquitectura de referencia: [diagrama de despliegue](../05-arquitectura/diagrama
 | Entorno | Perfil (`APP_ENV`) | Base de datos | Cómo se ejecutará | Responsable | Estado |
 |---|---|---|---|---|---|
 | Local | `dev` | SQLite en memoria, con las 8 categorías predefinidas y 3 de ejemplo | `uvicorn app.main:app --reload` (en `backend/`) | Cada integrante | Planificado: se crea con la Parte 2; los datos de ejemplo llegan con la Parte 3 |
-| Pruebas | `test` | SQLite en memoria, vacía en cada prueba | `pytest` (en `backend/`) | Carlos Granda | Planificado: las pruebas locales llegan con las Partes 2 y 3. La ejecución automática en GitHub Actions se crea con la tarea T2 (#19) |
+| Pruebas | `test` | SQLite en memoria, vacía en cada prueba | `pytest` (en `backend/`) | Carlos Granda | Existe: en local con `pytest` y, en cada PR a `main`, con GitHub Actions (T2, #19), que además las repite en PostgreSQL 16 |
 | Preproducción | `prod` | PostgreSQL 16 en Docker Compose (contenedores `api` y `db`, volumen persistente) | `docker compose up` (archivo en `infra/`) | Antonio Revilla | Aún no existe: se crea con la tarea T3 (#20, docker-compose con FastAPI y PostgreSQL 16) del sprint 2 |
 | Producción | `prod` | PostgreSQL 16 en el servidor, con volumen persistente y respaldo | Pipeline de despliegue (Unidad 2) | Calidad y DevOps del sprint | Aún no existe: se crea antes de v1.0.0 (semana 11) |
 
@@ -148,15 +148,22 @@ pytest -k categorias -v              # filtrar por nombre
 | Unitarias | `tests/unit/` | Reglas del servicio con un repositorio falso, repositorio y DTO, perfiles de configuración y datos iniciales | Ninguna o SQLite en memoria |
 | Integración | `tests/integration/` | Los endpoints por HTTP: códigos 200, 201, 400, 404, 405, 409 y 500, Problem Details y cabeceras | SQLite en memoria |
 
-### En la integración continua
+### En la integración continua (CI)
 
-La CI con GitHub Actions se crea con la tarea T2 (#19). No necesitará la computadora de ningún integrante: en cada PR ejecutará, dentro de `backend/`:
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) corre en cada PR a `main`, sin depender de la computadora de ningún integrante:
 
-```bash
-pip install -r requirements-dev.txt
-ruff check .
-ruff format --check .
-pytest
-```
+| Job | Qué ejecuta |
+|---|---|
+| Backend (FastAPI) | `ruff check .`, `ruff format --check .`, `pytest` con SQLite, `alembic upgrade head` y `alembic check`, y `pytest` otra vez con PostgreSQL 16 |
+| Móvil (Flutter) | `dart format`, `flutter analyze` y `flutter test` |
 
-Para eso, el repositorio ya tiene todo lo necesario: `.python-version`, los `requirements*.txt` con versiones fijas, `pyproject.toml`, `env/test.env` y las pruebas. Las pruebas también pueden correr contra PostgreSQL 16 si se define `DATABASE_URL`, porque `tests/conftest.py` limpia la base antes de cada prueba.
+`alembic check` falla si alguien cambia un modelo y olvida su migración. Las pruebas usan PostgreSQL cuando se define `TEST_DATABASE_URL`; `tests/conftest.py` borra esa base antes de cada prueba, así que debe ser exclusiva para pruebas.
+
+### En la entrega continua (CD)
+
+[`.github/workflows/cd.yml`](../../.github/workflows/cd.yml) corre con cada cambio en `main`. Repite la CI y, solo si pasa:
+
+- Construye la API, la arranca con Docker Compose y PostgreSQL 16 y, si `/api/salud` responde, publica la imagen `ghcr.io/gomiidev/vozgasto-api` (etiquetas `latest` y el commit).
+- Compila el APK debug y lo deja 30 días como artefacto `vozgasto-apk-debug` en la pestaña *Actions*. Cada compilación se firma con una clave de depuración distinta: para instalar una nueva hay que desinstalar la anterior.
+
+Todavía no despliega en un servidor: ese paso se agrega cuando exista producción.

@@ -1,0 +1,106 @@
+# Integración continua: pruebas y linter del backend y de la app móvil (T2, #19).
+# Corre en cada PR hacia main. cd.yml la reutiliza antes de publicar.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Si llega otro commit al mismo PR, se cancela la ejecución anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend (FastAPI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: vozgasto_test
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d vozgasto_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base desechable que solo existe durante este job: no es una credencial real.
+      URL_POSTGRES_CI: postgresql+psycopg://ci:ci@localhost:5432/vozgasto_test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Linter
+        run: ruff check .
+
+      - name: Formato
+        run: ruff format --check .
+
+      - name: Pruebas con SQLite
+        run: pytest
+
+      - name: Migraciones en PostgreSQL 16
+        env:
+          APP_ENV: prod
+          DATABASE_URL: ${{ env.URL_POSTGRES_CI }}
+          JWT_SECRETO: solo-para-la-ci-no-es-un-secreto-real
+        # "check" falla si un modelo cambió y falta su migración.
+        run: |
+          alembic upgrade head
+          alembic check
+
+      - name: Pruebas con PostgreSQL 16
+        env:
+          TEST_DATABASE_URL: ${{ env.URL_POSTGRES_CI }}
+        run: pytest
+
+  movil:
+    name: Móvil (Flutter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2 # la misma del README; cambiarla también en cd.yml
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get --enforce-lockfile
+
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Análisis estático
+        run: flutter analyze
+
+      - name: Pruebas
+        run: flutter test
