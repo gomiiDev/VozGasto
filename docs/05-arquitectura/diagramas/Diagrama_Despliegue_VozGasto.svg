@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
+  <!-- Voz Gasto - Grupo 04, NRC 36848 · Diagrama de despliegue (UML).
+       Nodos en 3D: equipo o entorno donde se ejecuta cada parte. Mismo estilo y colores que el
+       diagrama de contexto con niveles. Archivo editable. -->
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5F6670"/>
+    </marker>
+    <style>
+      text { font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
+      .titulo { font-size: 26px; font-weight: 700; fill: #111; text-anchor: middle; }
+      .nodo { font-size: 21px; font-weight: 700; fill: #11253F; }
+      .nodos { font-size: 18px; fill: #5B6F86; }
+      .cont { font-size: 17px; font-weight: 700; fill: #5B6F86; letter-spacing: 0.5px; }
+      .bt { font-size: 23px; font-weight: 700; fill: #FFF; text-anchor: middle; }
+      .bs { font-size: 16px; font-style: italic; fill: #E6ECF5; text-anchor: middle; }
+      .bd { font-size: 19px; fill: #FFF; text-anchor: middle; }
+      .et { font-size: 21px; font-weight: 700; fill: #3B2A1A; text-anchor: middle; }
+      .ed { font-size: 18px; fill: #3B2A1A; text-anchor: middle; }
+      .rel { font-size: 19px; font-weight: 700; fill: #555B63; paint-order: stroke; stroke: #FFF; stroke-width: 6px; }
+      .sub { font-size: 16px; font-style: italic; fill: #555B63; paint-order: stroke; stroke: #FFF; stroke-width: 6px; }
+      .peq { font-size: 15px; font-style: italic; fill: #6A4C8C; text-anchor: middle; }
+      .pie { font-size: 16px; fill: #7A8793; text-anchor: middle; }
+      .l { stroke: #5F6670; stroke-width: 2; fill: none; }
+    </style>
+  </defs>
+  <rect width="1500" height="900" fill="#FFFFFF"/>
+
+  <text class="titulo" x="750" y="44">Voz Gasto · ¿Dónde se ejecuta cada parte?</text>
+
+  <!-- Nodo: nube de Google / Apple -->
+  <polygon points="330,90 344,76 904,76 890,90" fill="#FBE3C8" stroke="#C8742B" stroke-width="1.5"/>
+  <polygon points="890,90 904,76 904,266 890,280" fill="#F5D3AE" stroke="#C8742B" stroke-width="1.5"/>
+  <rect x="330" y="90" width="560" height="190" fill="#FFF8EF" stroke="#C8742B" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="nodo" x="350" y="120" style="fill:#3B2A1A">Nube de Google / Apple</text>
+  <text class="nodos" x="582" y="120" style="fill:#8A6A4A">· servicios externos</text>
+  <rect x="360" y="140" width="240" height="110" rx="6" fill="#FFF1E0" stroke="#C8742B" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="et" x="480" y="186">Reconocimiento</text>
+  <text class="et" x="480" y="212">de voz</text>
+  <rect x="620" y="140" width="240" height="110" rx="6" fill="#FFF1E0" stroke="#C8742B" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="et" x="740" y="186">Firebase (FCM)</text>
+  <text class="ed" x="740" y="214">notificaciones push</text>
+
+  <!-- Nodo: celular del usuario -->
+  <polygon points="60,330 74,316 484,316 470,330" fill="#DCE3EC" stroke="#5B6F86" stroke-width="1.5"/>
+  <polygon points="470,330 484,316 484,786 470,800" fill="#C9D2DE" stroke="#5B6F86" stroke-width="1.5"/>
+  <rect x="60" y="330" width="410" height="470" fill="#F7F9FC" stroke="#5B6F86" stroke-width="2"/>
+  <text class="nodo" x="80" y="364">Celular del usuario</text>
+  <text class="nodos" x="80" y="390">Android 10+ o iOS</text>
+
+  <rect x="100" y="430" width="330" height="170" rx="6" fill="#3B6FB6" stroke="#244C86"/>
+  <text class="bt" x="265" y="472">App Voz Gasto</text>
+  <text class="bs" x="265" y="498">[Flutter · patrón MVC]</text>
+  <text class="bd" x="265" y="540">Pantallas, voz</text>
+  <text class="bd" x="265" y="566">y saldo</text>
+
+  <path d="M165,676 v78 a100,16 0 0 0 200,0 v-78" fill="#8E7AAE" stroke="#4A2D63" stroke-width="1.5"/>
+  <ellipse cx="265" cy="676" rx="100" ry="16" fill="#A18EC0" stroke="#4A2D63" stroke-width="1.5"/>
+  <text class="bt" x="265" y="724" style="font-size:20px">Copia local</text>
+  <text class="bs" x="265" y="750">[SQLite]</text>
+
+  <line class="l" x1="265" y1="604" x2="265" y2="656" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel" x="280" y="637" style="font-size:16px;stroke:#F7F9FC">gastos pendientes</text>
+
+  <!-- Nodo: servidor con Docker Compose -->
+  <polygon points="640,350 654,336 1454,336 1440,350" fill="#D6ECE8" stroke="#11554C" stroke-width="1.5"/>
+  <polygon points="1440,350 1454,336 1454,676 1440,690" fill="#BFE0DA" stroke="#11554C" stroke-width="1.5"/>
+  <rect x="640" y="350" width="800" height="340" fill="#F4FAF9" stroke="#11554C" stroke-width="2"/>
+  <text class="nodo" x="1150" y="378">Servidor</text>
+  <text class="nodos" x="1242" y="378">· Docker Compose</text>
+
+  <!-- Contenedor api -->
+  <polygon points="680,395 690,385 1020,385 1010,395" fill="#E3EEF0" stroke="#5B6F86"/>
+  <polygon points="1010,395 1020,385 1020,635 1010,645" fill="#D2DEE2" stroke="#5B6F86"/>
+  <rect x="680" y="395" width="330" height="250" fill="#FFFFFF" stroke="#5B6F86" stroke-width="1.5"/>
+  <text class="cont" x="696" y="421">Contenedor api</text>
+  <rect x="705" y="440" width="280" height="170" rx="6" fill="#1E7A6E" stroke="#11554C"/>
+  <text class="bt" x="845" y="482">Servidor Voz Gasto</text>
+  <text class="bs" x="845" y="508">[FastAPI · Python 3.12]</text>
+  <text class="bd" x="845" y="552">API REST en capas</text>
+
+  <!-- Contenedor db -->
+  <polygon points="1080,395 1090,385 1420,385 1410,395" fill="#E3EEF0" stroke="#5B6F86"/>
+  <polygon points="1410,395 1420,385 1420,635 1410,645" fill="#D2DEE2" stroke="#5B6F86"/>
+  <rect x="1080" y="395" width="330" height="250" fill="#FFFFFF" stroke="#5B6F86" stroke-width="1.5"/>
+  <text class="cont" x="1096" y="421">Contenedor db</text>
+  <path d="M1130,452 v148 a115,18 0 0 0 230,0 v-148" fill="#6A4C8C" stroke="#4A2D63" stroke-width="1.5"/>
+  <ellipse cx="1245" cy="452" rx="115" ry="18" fill="#7A5C9C" stroke="#4A2D63" stroke-width="1.5"/>
+  <text class="bt" x="1245" y="512">Base de datos</text>
+  <text class="bs" x="1245" y="538">[PostgreSQL 16]</text>
+  <text class="bd" x="1245" y="572">Usuarios, gastos</text>
+  <text class="bd" x="1245" y="596">y límites</text>
+  <text class="peq" x="1245" y="636">volumen persistente</text>
+
+  <!-- Comunicaciones -->
+  <line class="l" x1="434" y1="520" x2="701" y2="520" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel" x="567" y="506" text-anchor="middle">HTTPS + JWT</text>
+  <text class="sub" x="567" y="546" text-anchor="middle">Internet · JSON</text>
+
+  <line class="l" x1="989" y1="525" x2="1126" y2="525" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel" x="1057" y="511" text-anchor="middle" style="stroke:#F4FAF9">SQL</text>
+  <text class="sub" x="1057" y="551" text-anchor="middle" style="stroke:#F4FAF9">red interna</text>
+
+  <line class="l" x1="300" y1="426" x2="450" y2="256" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel" x="396" y="304" text-anchor="end">audio → texto</text>
+
+  <line class="l" x1="960" y1="436" x2="820" y2="256" marker-end="url(#f)"/>
+  <text class="rel" x="868" y="300">pide aviso</text>
+
+  <line class="l" x1="690" y1="256" x2="436" y2="462" marker-end="url(#f)"/>
+  <text class="rel" x="598" y="318" text-anchor="end">aviso push</text>
+
+  <text class="pie" x="750" y="858">Cajas en 3D: nodos (equipo o entorno donde se ejecuta cada parte) · Línea punteada: servicio externo · La base de datos no se expone a Internet</text>
+</svg>

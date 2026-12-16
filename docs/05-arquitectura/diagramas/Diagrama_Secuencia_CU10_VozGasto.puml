@@ -1,0 +1,70 @@
+@startuml Diagrama_Secuencia_CU10_VozGasto
+' Voz Gasto - Grupo 04, NRC 36848
+' Diagrama de secuencia de CU10 Registrar movimiento por voz. Versión simple para exposición.
+' La versión detallada (todos los componentes y flujos alternativos) está en version_detallada/.
+skinparam dpi 200
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam ArrowColor #23384F
+skinparam ArrowThickness 1.4
+skinparam SequenceLifeLineBorderColor #8A97A6
+skinparam SequenceGroupBorderColor #5B6F86
+skinparam SequenceDividerBackgroundColor #EAF0F7
+skinparam SequenceDividerBorderColor #11253F
+skinparam SequenceDividerFontStyle bold
+skinparam ParticipantPadding 25
+skinparam participant {
+  BorderColor #11253F
+  FontStyle bold
+}
+skinparam actor {
+  BorderColor #11253F
+  BackgroundColor #FFFFFF
+}
+skinparam note {
+  BackgroundColor #FFFDF2
+  BorderColor #9A8F5A
+}
+hide footbox
+
+title Voz Gasto · Registrar un gasto por voz
+
+actor "Usuario" as U
+participant "App\n(celular)" as APP #EEF2FB
+participant "Reconocedor\nde voz" as STT #FFF1E0
+participant "Servidor" as SRV #EAF5F3
+database "Base de\ndatos" as DB #F1E8F5
+participant "Firebase\n(avisos)" as FCM #FFF1E0
+
+autonumber
+
+== 1. Entender la frase ==
+U -> APP : Dice «gasté 12 en comida»
+APP -> STT : Audio
+STT --> APP : Texto
+APP -> SRV : Texto
+SRV -> SRV : Entiende monto\ny categoría
+SRV --> APP : Propuesta: $12 · Comida
+APP --> U : ¿Es correcto?
+
+note over U, SRV : Hasta aquí no se guarda nada
+
+== 2. Confirmar y guardar ==
+alt Confirma
+  U -> APP : Confirmar
+  APP -> SRV : Guardar gasto
+  SRV -> DB : Guarda
+  SRV -> SRV : Calcula el saldo
+  SRV --> APP : Saldo actualizado
+  APP --> U : Muestra cuánto le queda
+  opt Llega al 80 % del límite
+    SRV -> FCM : Enviar aviso
+    FCM --> U : «Usaste el 81 % de Comida»
+  end
+else Descarta
+  U -> APP : Descartar
+  APP --> U : No se guarda nada
+end
+@enduml

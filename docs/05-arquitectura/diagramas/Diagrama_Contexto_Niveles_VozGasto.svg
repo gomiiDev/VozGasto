@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="990" viewBox="0 0 1500 990">
+  <!-- Voz Gasto - Grupo 04, NRC 36848 · Contexto y contenedores (modelo C4, Brown, s. f.)
+       con los tres niveles de la arquitectura cliente-servidor. Archivo editable. -->
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5F6670"/>
+    </marker>
+    <marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8A95A3"/>
+    </marker>
+    <style>
+      text { font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
+      .titulo { font-size: 26px; font-weight: 700; fill: #111; text-anchor: middle; }
+      .bt { font-size: 26px; font-weight: 700; fill: #FFF; text-anchor: middle; }
+      .bs { font-size: 17px; font-style: italic; fill: #E6ECF5; text-anchor: middle; }
+      .bd { font-size: 21px; fill: #FFF; text-anchor: middle; }
+      .et { font-size: 24px; font-weight: 700; fill: #3B2A1A; text-anchor: middle; }
+      .ed { font-size: 21px; fill: #3B2A1A; text-anchor: middle; }
+      .ft { font-size: 24px; font-weight: 700; fill: #4A5560; text-anchor: middle; }
+      .fd { font-size: 21px; fill: #4A5560; text-anchor: middle; }
+      .rel { font-size: 21px; font-weight: 700; fill: #555B63; paint-order: stroke; stroke: #FFF; stroke-width: 6px; }
+      .rel-in { font-size: 21px; font-weight: 700; fill: #555B63; paint-order: stroke; stroke: #F7F9FC; stroke-width: 6px; text-anchor: middle; }
+      .tec { font-size: 16px; font-style: italic; fill: #555B63; paint-order: stroke; stroke: #F7F9FC; stroke-width: 6px; text-anchor: middle; }
+      .niv { font-size: 19px; font-weight: 700; fill: #5B6F86; letter-spacing: 1px; }
+      .nivs { font-size: 19px; font-weight: 400; fill: #7A8793; letter-spacing: 0; }
+      .sis { font-size: 22px; font-weight: 700; fill: #11253F; }
+      .pie { font-size: 16px; fill: #7A8793; text-anchor: middle; }
+      .l { stroke: #5F6670; stroke-width: 2; fill: none; }
+      .lg { stroke: #8A95A3; stroke-width: 2; fill: none; stroke-dasharray: 8 6; }
+    </style>
+  </defs>
+  <rect width="1500" height="990" fill="#FFFFFF"/>
+
+  <text class="titulo" x="750" y="44">Voz Gasto · ¿Cómo se conectan sus partes?</text>
+
+  <!-- Usuario -->
+  <rect x="117" y="78" width="320" height="150" rx="6" fill="#11253F" stroke="#0B1A2E"/>
+  <circle cx="277" cy="110" r="15" fill="#FFF"/>
+  <path d="M252,146 q0,-22 25,-22 q25,0 25,22 z" fill="#FFF"/>
+  <text class="bt" x="277" y="182">Usuario</text>
+  <text class="bd" x="277" y="212">Joven de 18 a 30 años</text>
+
+  <!-- Firebase -->
+  <rect x="610" y="96" width="280" height="114" rx="6" fill="#FFF1E0" stroke="#C8742B" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="et" x="750" y="144">Firebase</text>
+  <text class="ed" x="750" y="180">Avisos al celular</text>
+
+  <!-- Sistema y niveles -->
+  <rect x="40" y="276" width="1420" height="436" rx="10" fill="#F7F9FC" stroke="#1F5F9E" stroke-width="2.5" stroke-dasharray="10 7"/>
+  <text class="sis" x="62" y="314">Sistema Voz Gasto</text>
+  <line x1="513" y1="300" x2="513" y2="690" stroke="#B8C1CC" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="987" y1="300" x2="987" y2="690" stroke="#B8C1CC" stroke-width="2" stroke-dasharray="6 6"/>
+  <text class="niv" x="62" y="362">NIVEL 1 <tspan class="nivs">· Cliente</tspan></text>
+  <text class="niv" x="535" y="362">NIVEL 2 <tspan class="nivs">· Servidor</tspan></text>
+  <text class="niv" x="1009" y="362">NIVEL 3 <tspan class="nivs">· Datos</tspan></text>
+
+  <!-- App -->
+  <rect x="117" y="420" width="320" height="180" rx="6" fill="#3B6FB6" stroke="#244C86"/>
+  <text class="bt" x="277" y="462">App en el celular</text>
+  <text class="bs" x="277" y="488">[Flutter · patrón MVC]</text>
+  <text class="bd" x="277" y="532">Escucha al usuario y</text>
+  <text class="bd" x="277" y="560">muestra su saldo</text>
+
+  <!-- Servidor -->
+  <rect x="590" y="420" width="320" height="180" rx="6" fill="#1E7A6E" stroke="#11554C"/>
+  <text class="bt" x="750" y="462">Servidor</text>
+  <text class="bs" x="750" y="488">[FastAPI · en capas]</text>
+  <text class="bd" x="750" y="532">Entiende la frase, calcula</text>
+  <text class="bd" x="750" y="560">el saldo y decide los avisos</text>
+
+  <!-- Base de datos (cilindro) -->
+  <path d="M1094,436 v148 a130,22 0 0 0 260,0 v-148" fill="#6A4C8C" stroke="#4A2D63" stroke-width="1.5"/>
+  <ellipse cx="1224" cy="436" rx="130" ry="22" fill="#7A5C9C" stroke="#4A2D63" stroke-width="1.5"/>
+  <text class="bt" x="1224" y="494">Base de datos</text>
+  <text class="bs" x="1224" y="520">[PostgreSQL]</text>
+  <text class="bd" x="1224" y="560">Usuarios, gastos</text>
+  <text class="bd" x="1224" y="588">y límites</text>
+
+  <!-- Reconocedor de voz y banco -->
+  <rect x="117" y="800" width="320" height="114" rx="6" fill="#FFF1E0" stroke="#C8742B" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="et" x="277" y="848">Reconocedor de voz</text>
+  <text class="ed" x="277" y="884">Google o Apple</text>
+
+  <rect x="620" y="800" width="260" height="114" rx="6" fill="#F1F3F5" stroke="#7A8793" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="ft" x="750" y="848">Banco</text>
+  <text class="fd" x="750" y="884">Versión futura</text>
+
+  <!-- Relaciones -->
+  <line class="l" x1="277" y1="230" x2="277" y2="416" marker-end="url(#f)"/>
+  <text class="rel" x="292" y="258">Dicta y consulta</text>
+
+  <line class="l" x1="606" y1="153" x2="441" y2="153" marker-end="url(#f)"/>
+  <text class="rel" x="524" y="140" text-anchor="middle">Aviso de límite</text>
+
+  <line class="l" x1="750" y1="418" x2="750" y2="214" marker-end="url(#f)"/>
+  <text class="rel" x="765" y="258">Pide aviso</text>
+
+  <line class="l" x1="441" y1="510" x2="586" y2="510" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel-in" x="513" y="496">Frase y saldo</text>
+  <text class="tec" x="513" y="538">conexión segura</text>
+
+  <line class="l" x1="914" y1="510" x2="1090" y2="510" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel-in" x="1002" y="496">Guarda y</text>
+  <text class="rel-in" x="1002" y="538">consulta</text>
+
+  <line class="l" x1="277" y1="604" x2="277" y2="796" marker-start="url(#f)" marker-end="url(#f)"/>
+  <text class="rel" x="292" y="764">Voz → texto</text>
+
+  <line class="lg" x1="750" y1="604" x2="750" y2="796" marker-end="url(#fg)"/>
+  <text class="rel" x="765" y="764" style="fill:#7A8793">Futuro</text>
+
+  <text class="pie" x="750" y="962">Línea punteada: servicio externo que no construimos · Solo el servidor toca la base de datos</text>
+</svg>
