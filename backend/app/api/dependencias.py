@@ -20,6 +20,7 @@ from app.services.auth_service import AuthService, no_autorizado, vigente
 from app.services.categoria_service import CategoriaService
 from app.services.movimiento_service import MovimientoService
 from app.services.presupuesto_service import PresupuestoService
+from app.services.voz_service import VozService
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -105,3 +106,10 @@ def obtener_presupuesto_service(
         CategoriaRepository(sesion),
         usuario.id,
     )
+
+
+def obtener_voz_service(
+    sesion: Annotated[Session, Depends(obtener_sesion)],
+    usuario: Annotated[Usuario, Depends(exigir_permiso("movimientos:escribir"))],
+) -> VozService:
+    return VozService(CategoriaRepository(sesion), usuario.id)

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from anyio import to_thread
 from fastapi import FastAPI
 
-from app.api import auth, categorias, movimientos, presupuesto, salud
+from app.api import auth, categorias, movimientos, presupuesto, salud, voz
 from app.core.config import Settings, get_settings
 from app.core.database import (
     Base,
@@ -67,6 +67,7 @@ def crear_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(categorias.router)
     app.include_router(movimientos.router)
     app.include_router(presupuesto.router)
+    app.include_router(voz.router)
     return app
 
 

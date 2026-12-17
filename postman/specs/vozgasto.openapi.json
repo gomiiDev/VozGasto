@@ -1350,10 +1350,85 @@
           }
         }
       }
+    },
+    "/api/voz/interpretar": {
+      "post": {
+        "tags": [
+          "Voz"
+        ],
+        "summary": "Interpretar una frase dictada, sin guardarla",
+        "operationId": "interpretar_api_voz_interpretar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FraseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropuestaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "409": {
+            "description": "Viola una regla de negocio",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AvisoResponse": {
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoAviso"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "AvisoResponse"
+      },
       "CategoriaRequest": {
         "properties": {
           "nombre": {
@@ -1405,6 +1480,16 @@
         "title": "CategoriaResponse",
         "description": "Categoría tal como la ve el cliente. No expone el usuario dueño."
       },
+      "CodigoAviso": {
+        "type": "string",
+        "enum": [
+          "SIN_MONTO",
+          "MONTO_INVALIDO",
+          "FECHA_NO_ADMITIDA",
+          "SIN_FUENTE"
+        ],
+        "title": "CodigoAviso"
+      },
       "ContrasenaRequest": {
         "properties": {
           "contrasena_actual": {
@@ -1435,6 +1520,36 @@
           "ELIMINADA"
         ],
         "title": "EstadoCategoria"
+      },
+      "FraseRequest": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Texto"
+          },
+          "fecha_local": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Local",
+            "description": "Fecha de hoy en el teléfono. El servidor usa UTC y en Ecuador, desde las 19:00, ya estaría en el día siguiente."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "texto",
+          "fecha_local"
+        ],
+        "title": "FraseRequest",
+        "description": "Texto reconocido por el celular. El audio nunca llega al servidor.",
+        "examples": [
+          {
+            "fecha_local": "2026-12-16",
+            "texto": "gasté 12 dólares en comida"
+          }
+        ]
       },
       "HTTPValidationError": {
         "properties": {
@@ -1809,6 +1924,98 @@
           "permisos"
         ],
         "title": "PermisosResponse"
+      },
+      "PropuestaResponse": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoMovimiento"
+          },
+          "monto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monto"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoResponse"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto",
+          "tipo",
+          "monto",
+          "fecha",
+          "categoria_id",
+          "categoria",
+          "fuente",
+          "descripcion",
+          "avisos"
+        ],
+        "title": "PropuestaResponse",
+        "description": "Propuesta para confirmar o corregir (RN3). Interpretar no guarda nada."
       },
       "RefreshRequest": {
         "properties": {

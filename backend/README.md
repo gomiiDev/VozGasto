@@ -57,6 +57,8 @@ En dev la base vive en memoria y arranca con las 8 categorías predefinidas y 3 
 |---|---|---|---|
 | Salud | `/api/salud` | `GET` | — |
 | Categorías | `/api/categorias` | `GET` (`?estado=ACTIVA\|ELIMINADA`), `GET /{id}`, `POST`, `PUT /{id}`, `PATCH /{id}/baja` | CU05 (RF7, RF8, RN4, RN6) |
+| Movimientos | `/api/movimientos` | `GET` (`?anio&mes&tipo&categoria_id`), `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` | CU06 a CU09, CU18 (RF3 a RF6, RF16, RN1, RN6) |
+| Voz | `/api/voz/interpretar` | `POST`: convierte una frase en una propuesta, sin guardarla | CU10, CU11 (RF10, RN3) |
 
 Los errores responden con Problem Details (`application/problem+json`): 400 datos inválidos, 404 no existe o es de otro usuario, 409 regla de negocio y 500 error inesperado, sin detalles internos.
 
