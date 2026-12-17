@@ -18,4 +18,4 @@ Responsable: Carlos Granda
 | Unitarias del backend | [backend/tests/unit/](../../backend/tests/unit/) |
 | Integración del backend | [backend/tests/integration/](../../backend/tests/integration/) |
 | Widgets y controladores de la app | [mobile/test/](../../mobile/test/) |
-| Banco de frases del PLN | Pendiente (sprint 2: 30 frases; sprint 4: 100 frases) |
+| Banco de frases del PLN | [backend/tests/nlp/](../../backend/tests/nlp/). Hay 9 frases de ejemplo; faltan las 30 reales y las 100 de la meta. Ver [PROTOTIPO_VOZ.md](PROTOTIPO_VOZ.md) |

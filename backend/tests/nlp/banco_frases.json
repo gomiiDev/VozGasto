@@ -1,0 +1,11 @@
+[
+  {"texto": "gasté 12 dólares en comida", "tipo": "GASTO", "monto": "12", "categoria": "Alimentación", "fecha": "hoy", "procedencia": "ejemplo", "origen": "HU8, C1"},
+  {"texto": "ayer pagué un dólar cincuenta de bus", "tipo": "GASTO", "monto": "1.50", "categoria": "Transporte", "fecha": "ayer", "procedencia": "ejemplo", "origen": "HU8, C2"},
+  {"texto": "compré comida", "tipo": "GASTO", "monto": null, "categoria": "Alimentación", "fecha": "hoy", "procedencia": "ejemplo", "origen": "HU8, CR"},
+  {"texto": "me pagaron 800 de salario", "tipo": "INGRESO", "monto": "800", "fuente": "Salario", "fecha": "hoy", "procedencia": "ejemplo", "origen": "HU9, C1"},
+  {"texto": "gasté 10", "tipo": "GASTO", "monto": "10", "categoria": "Otros", "fecha": "hoy", "procedencia": "ejemplo", "origen": "Tarea 2, duda D2"},
+  {"texto": "gasté 12 en comida", "tipo": "GASTO", "monto": "12", "categoria": "Alimentación", "fecha": "hoy", "procedencia": "ejemplo", "origen": "Diagrama de secuencia CU10"},
+  {"texto": "Gasté 4,50 en el almuerzo", "tipo": "GASTO", "monto": "4.50", "categoria": "Alimentación", "fecha": "hoy", "procedencia": "ejemplo", "origen": "Pantalla Dictar"},
+  {"texto": "Pagué 25 dólares del plan de celular", "tipo": "GASTO", "monto": "25", "categoria": "Servicios", "fecha": "hoy", "procedencia": "ejemplo", "origen": "Pantalla Dictar"},
+  {"texto": "Recibí 450 de mi sueldo", "tipo": "INGRESO", "monto": "450", "fuente": "Sueldo", "fecha": "hoy", "procedencia": "ejemplo", "origen": "Pantalla Dictar"}
+]
