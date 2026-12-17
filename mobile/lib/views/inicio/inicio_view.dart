@@ -4,7 +4,9 @@ import '../../controllers/categorias_controller.dart';
 import '../../controllers/movimientos_controller.dart';
 import '../../controllers/resumen_controller.dart';
 import '../../controllers/sesion_controller.dart';
+import '../../controllers/voz_controller.dart';
 import '../../models/movimiento.dart';
+import '../../models/propuesta_voz.dart';
 import '../../models/usuario.dart';
 import '../../services/api_exception.dart';
 import '../../services/servicios.dart';
@@ -16,6 +18,7 @@ import '../movimientos/movimiento_formulario_view.dart';
 import '../movimientos/movimientos_view.dart';
 import '../presupuesto/presupuesto_view.dart';
 import '../resumen/resumen_view.dart';
+import '../voz/mensaje_guardado.dart';
 import '../voz/voz_view.dart';
 
 /// Pestañas de la sesión, en el orden de la barra inferior.
@@ -91,11 +94,15 @@ class _InicioViewState extends State<InicioView> {
     if (mensaje != null) _avisar(mensaje);
   }
 
-  Future<void> _registrar([TipoMovimiento tipo = TipoMovimiento.gasto]) async {
+  Future<void> _registrar([
+    TipoMovimiento tipo = TipoMovimiento.gasto,
+    MovimientoBorrador? borrador,
+  ]) async {
     final guardado = await abrirFormularioMovimiento(
       context,
       categorias: _categorias.activas,
       tipo: tipo,
+      borrador: borrador,
       alGuardar: _movimientos.registrar,
     );
     if (guardado) _avisar('Movimiento registrado.');
@@ -129,13 +136,36 @@ class _InicioViewState extends State<InicioView> {
     }
   }
 
-  void _dictar() => abrirRegistroPorVoz(
-    context,
-    alEscribir: _puedeRegistrar ? _registrar : null,
-  );
+  Future<void> _dictar() async {
+    final salida = await abrirRegistroPorVoz(
+      context,
+      controller: VozController(
+        widget.servicios.reconocedor,
+        widget.servicios.voz,
+        alGuardar: _movimientos.registrar,
+      ),
+      categorias: _categorias.activas,
+    );
+    if (!mounted) return;
+    switch (salida) {
+      case VozGuardada(:final movimiento):
+        await _resumen.cargar();
+        _avisar(
+          mensajeGuardado(
+            movimiento,
+            _resumen.error == null ? _resumen.resumen : null,
+          ),
+        );
+      case VozAEscribir(:final borrador):
+        await _registrar(TipoMovimiento.gasto, borrador);
+      case null:
+        break;
+    }
+  }
 
   Widget? _botonFlotante(bool puedeEscribirCategorias) => switch (_pestana) {
-    Pestana.inicio || Pestana.movimientos => FloatingActionButton.extended(
+    Pestana.inicio ||
+    Pestana.movimientos when _puedeRegistrar => FloatingActionButton.extended(
       heroTag: 'dictar',
       onPressed: _dictar,
       icon: const Icon(Icons.mic_rounded),
@@ -174,7 +204,7 @@ class _InicioViewState extends State<InicioView> {
                   ResumenView(
                     controller: _resumen,
                     nombreUsuario: usuario.nombre,
-                    alDictar: _dictar,
+                    alDictar: _puedeRegistrar ? _dictar : null,
                     alRegistrar: _puedeRegistrar ? _registrar : null,
                     alTocarMovimiento: _abrirMovimiento,
                     alVerMovimientos: () => _ir(Pestana.movimientos),

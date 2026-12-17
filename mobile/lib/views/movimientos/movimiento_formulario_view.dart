@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/categoria.dart';
 import '../../models/movimiento.dart';
+import '../../models/propuesta_voz.dart';
 import '../../services/api_exception.dart';
 import '../../utils/formato.dart';
 import '../../utils/validadores.dart';
@@ -14,6 +15,7 @@ import '../tema/app_tema.dart';
 /// Abre el registro de un ingreso (CU06) o un gasto (CU07), o la edición de
 /// un movimiento (CU08) si se pasa [movimiento]. [alGuardar] hace la
 /// petición; si lanza [ApiException], el error se muestra en el formulario.
+/// Con [borrador] el formulario nuevo se abre con los datos dictados (CU10).
 /// Devuelve verdadero si se guardó.
 Future<bool> abrirFormularioMovimiento(
   BuildContext context, {
@@ -21,6 +23,8 @@ Future<bool> abrirFormularioMovimiento(
   required Future<void> Function(MovimientoDatos datos) alGuardar,
   TipoMovimiento tipo = TipoMovimiento.gasto,
   Movimiento? movimiento,
+  MovimientoBorrador? borrador,
+  String? textoGuardar,
 }) async =>
     await Navigator.push<bool>(
       context,
@@ -28,8 +32,10 @@ Future<bool> abrirFormularioMovimiento(
         builder: (_) => MovimientoFormularioView(
           categorias: categorias,
           alGuardar: alGuardar,
-          tipoInicial: movimiento?.tipo ?? tipo,
+          tipoInicial: movimiento?.tipo ?? borrador?.tipo ?? tipo,
           movimiento: movimiento,
+          borrador: borrador,
+          textoGuardar: textoGuardar,
         ),
       ),
     ) ??
@@ -42,6 +48,8 @@ class MovimientoFormularioView extends StatefulWidget {
     required this.alGuardar,
     this.tipoInicial = TipoMovimiento.gasto,
     this.movimiento,
+    this.borrador,
+    this.textoGuardar,
   });
 
   /// Categorías activas que se ofrecen para un gasto.
@@ -52,6 +60,12 @@ class MovimientoFormularioView extends StatefulWidget {
   /// Movimiento a editar; nulo para registrar uno nuevo.
   final Movimiento? movimiento;
 
+  /// Datos iniciales de un movimiento nuevo dictado; nulo si se escribe todo.
+  final MovimientoBorrador? borrador;
+
+  /// Texto del botón; si es nulo, depende del tipo de movimiento.
+  final String? textoGuardar;
+
   @override
   State<MovimientoFormularioView> createState() =>
       _MovimientoFormularioViewState();
@@ -61,18 +75,15 @@ class _MovimientoFormularioViewState extends State<MovimientoFormularioView> {
   final _formulario = GlobalKey<FormState>();
   late TipoMovimiento _tipo = widget.tipoInicial;
   late int? _categoriaId = _categoriaInicial();
-  late final _monto = TextEditingController(
-    text: widget.movimiento == null
-        ? ''
-        : widget.movimiento!.monto.toStringAsFixed(2).replaceAll('.', ','),
-  );
+  late final _monto = TextEditingController(text: _montoInicial());
   late final _descripcion = TextEditingController(
-    text: widget.movimiento?.descripcion ?? '',
+    text: widget.movimiento?.descripcion ?? widget.borrador?.descripcion ?? '',
   );
   late final _fuente = TextEditingController(
-    text: widget.movimiento?.fuente ?? '',
+    text: widget.movimiento?.fuente ?? widget.borrador?.fuente ?? '',
   );
-  late DateTime _fecha = widget.movimiento?.fecha ?? DateTime.now();
+  late DateTime _fecha =
+      widget.movimiento?.fecha ?? widget.borrador?.fecha ?? DateTime.now();
   bool _ocupado = false;
   String? _error;
 
@@ -81,8 +92,13 @@ class _MovimientoFormularioViewState extends State<MovimientoFormularioView> {
 
   /// La categoría actual solo se preselecciona si sigue disponible.
   int? _categoriaInicial() {
-    final id = widget.movimiento?.categoriaId;
+    final id = widget.movimiento?.categoriaId ?? widget.borrador?.categoriaId;
     return widget.categorias.any((c) => c.id == id) ? id : null;
+  }
+
+  String _montoInicial() {
+    final monto = widget.movimiento?.monto ?? widget.borrador?.monto;
+    return monto?.toStringAsFixed(2).replaceAll('.', ',') ?? '';
   }
 
   @override
@@ -115,7 +131,10 @@ class _MovimientoFormularioViewState extends State<MovimientoFormularioView> {
       categoriaId: _esGasto ? _categoriaId : null,
       fuente: _esGasto ? null : _fuente.text,
       descripcion: _esGasto ? _descripcion.text : null,
-      origen: widget.movimiento?.origen ?? OrigenMovimiento.manual,
+      origen:
+          widget.movimiento?.origen ??
+          widget.borrador?.origen ??
+          OrigenMovimiento.manual,
     );
     setState(() {
       _ocupado = true;
@@ -151,6 +170,10 @@ class _MovimientoFormularioViewState extends State<MovimientoFormularioView> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
+                  if (widget.borrador?.aviso case final aviso?) ...[
+                    MensajeBanner.info(aviso),
+                    const SizedBox(height: 16),
+                  ],
                   SegmentedButton<TipoMovimiento>(
                     segments: const [
                       ButtonSegment(
@@ -280,9 +303,11 @@ class _MovimientoFormularioViewState extends State<MovimientoFormularioView> {
                   ],
                   const SizedBox(height: 24),
                   BotonPrincipal(
-                    texto: _editando
-                        ? 'Guardar cambios'
-                        : (_esGasto ? 'Guardar gasto' : 'Guardar ingreso'),
+                    texto:
+                        widget.textoGuardar ??
+                        (_editando
+                            ? 'Guardar cambios'
+                            : (_esGasto ? 'Guardar gasto' : 'Guardar ingreso')),
                     icono: Icons.check_rounded,
                     cargando: _ocupado,
                     alPresionar: _guardar,

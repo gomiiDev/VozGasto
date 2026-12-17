@@ -39,6 +39,35 @@ class BackendFalso {
   bool sinRed = false;
   bool errorInterno = false;
 
+  /// Cuánto tarda en interpretar una frase dictada.
+  Duration demoraVoz = Duration.zero;
+  final _propuestas = <String, Map<String, Object?>>{};
+
+  /// Define qué entiende el servidor de una frase (las reglas reales se
+  /// prueban en el backend).
+  void entender(
+    String frase, {
+    double? monto,
+    String? categoria,
+    String? fuente,
+    String? descripcion,
+    DateTime? fecha,
+    Map<String, String> avisos = const {},
+  }) => _propuestas[frase] = {
+    'texto': frase,
+    'tipo': categoria == null ? 'INGRESO' : 'GASTO',
+    'monto': monto,
+    'fecha': _fecha(fecha ?? DateTime.now()),
+    'categoria_id': categoria == null ? null : idCategoria(categoria),
+    'categoria': categoria,
+    'fuente': fuente,
+    'descripcion': descripcion,
+    'avisos': [
+      for (final MapEntry(:key, :value) in avisos.entries)
+        {'codigo': key, 'mensaje': value},
+    ],
+  };
+
   late final http.Client cliente = MockClient(_responder);
 
   int get renovaciones =>
@@ -166,6 +195,12 @@ class BackendFalso {
         usuario.contrasena = cuerpo['contrasena_nueva'] as String;
         _cerrarSesiones(usuario.correo);
         return http.Response('', 204);
+      case ('POST', '/api/voz/interpretar'):
+        if (demoraVoz > Duration.zero) await Future<void>.delayed(demoraVoz);
+        final propuesta = _propuestas[cuerpo['texto']];
+        return propuesta == null
+            ? _problema(400, 'Los datos enviados no son válidos')
+            : _json(200, propuesta);
       case ('GET', '/api/categorias'):
         return _json(200, [
           for (final c in _categorias)

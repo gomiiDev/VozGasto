@@ -1,214 +1,329 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/voz_controller.dart';
+import '../../models/categoria.dart';
+import '../../models/movimiento.dart';
+import '../../models/propuesta_voz.dart';
+import '../movimientos/movimiento_formulario_view.dart';
 import '../tema/app_tema.dart';
-
-/// Mensaje que se muestra mientras el registro por voz no está listo.
-const textoVozNoDisponible =
-    'El registro por voz aún no está disponible. Llegará en un próximo sprint; '
-    'por ahora puedes escribir el movimiento.';
+import 'propuesta_view.dart';
 
 const _frasesDeEjemplo = [
   'Gasté 4,50 en el almuerzo',
-  'Pagué 25 dólares del plan de celular',
+  'Ayer pagué un dólar cincuenta de bus',
   'Recibí 450 de mi sueldo',
 ];
 
-/// Abre la pantalla de registro por voz (CU10). Si la persona elige
-/// escribirlo, se llama a [alEscribir] para abrir el registro manual
-/// (CU10 2a).
-Future<void> abrirRegistroPorVoz(
-  BuildContext context, {
-  required VoidCallback? alEscribir,
-}) async {
-  final escribir = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => VozView(puedeEscribir: alEscribir != null),
-    ),
-  );
-  if (escribir == true && context.mounted) alEscribir?.call();
+/// Cómo terminó la pantalla de voz. Si se cerró o se descartó la propuesta,
+/// el resultado es nulo y no se guardó nada.
+sealed class SalidaVoz {
+  const SalidaVoz();
 }
 
-/// Registro de un movimiento dictando una frase (CU10 a CU12).
-///
-/// Todavía no graba: el reconocimiento con `speech_to_text` y la
-/// interpretación en el servidor llegan en un próximo sprint. Mientras tanto
-/// el micrófono avisa que no está disponible.
-class VozView extends StatefulWidget {
-  const VozView({super.key, this.puedeEscribir = true});
+class VozGuardada extends SalidaVoz {
+  const VozGuardada(this.movimiento);
+  final Movimiento movimiento;
+}
 
-  final bool puedeEscribir;
+/// La persona prefiere escribir, o falló la voz (CU10 2a, 4a y 4b).
+class VozAEscribir extends SalidaVoz {
+  const VozAEscribir(this.borrador);
+  final MovimientoBorrador? borrador;
+}
+
+/// Abre el registro por voz (CU10). Se encarga de liberar [controller].
+Future<SalidaVoz?> abrirRegistroPorVoz(
+  BuildContext context, {
+  required VozController controller,
+  required List<Categoria> categorias,
+}) => Navigator.push<SalidaVoz>(
+  context,
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => VozView(controller: controller, categorias: categorias),
+  ),
+);
+
+/// Registro de un movimiento dictando una frase (CU10 a CU12).
+class VozView extends StatefulWidget {
+  const VozView({
+    super.key,
+    required this.controller,
+    required this.categorias,
+  });
+
+  final VozController controller;
+  final List<Categoria> categorias;
 
   @override
   State<VozView> createState() => _VozViewState();
 }
 
 class _VozViewState extends State<VozView> {
-  // El aviso va dentro de la pantalla: un SnackBar taparía «Escribirlo».
-  bool _avisado = false;
+  VozController get _voz => widget.controller;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColores.tinta,
-    appBar: AppBar(
-      backgroundColor: AppColores.tinta,
-      foregroundColor: Colors.white,
-      title: const Text(
-        'Dictar',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
+  void initState() {
+    super.initState();
+    _voz.addListener(_alCambiar);
+  }
+
+  @override
+  void dispose() {
+    _voz
+      ..removeListener(_alCambiar)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _alCambiar() {
+    if (!mounted) return;
+    if (_voz.estado == EstadoVoz.escribir) {
+      // RNF7: se pasa al formulario con lo que se alcanzó a reconocer.
+      _voz.removeListener(_alCambiar);
+      // Si ya se está cerrando, no hay que cerrar otra pantalla.
+      if (ModalRoute.of(context)?.isCurrent ?? false) _escribir();
+      return;
+    }
+    setState(() {});
+  }
+
+  void _escribir() => Navigator.pop(context, VozAEscribir(_voz.borrador));
+
+  Future<void> _confirmar() async {
+    final guardado = await _voz.confirmar();
+    if (guardado != null && mounted) {
+      Navigator.pop(context, VozGuardada(guardado));
+    }
+  }
+
+  Future<void> _corregir() => abrirFormularioMovimiento(
+    context,
+    categorias: widget.categorias,
+    borrador: _voz.propuesta?.borrador,
+    textoGuardar: 'Usar estos datos',
+    alGuardar: (datos) async => _voz.corregir(datos),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final propuesta = _voz.propuesta;
+    return PopScope(
+      canPop: !_voz.guardando,
+      child: Scaffold(
+        backgroundColor: AppColores.tinta,
+        appBar: AppBar(
+          backgroundColor: AppColores.tinta,
+          foregroundColor: Colors.white,
+          title: const Text(
+            'Dictar',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          leading: IconButton(
+            tooltip: 'Cerrar',
+            icon: const Icon(Icons.close),
+            onPressed: _voz.guardando ? null : () => Navigator.pop(context),
+          ),
         ),
-      ),
-      leading: IconButton(
-        tooltip: 'Cerrar',
-        icon: const Icon(Icons.close),
-        onPressed: () => Navigator.pop(context),
-      ),
-    ),
-    body: SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-            child: Column(
-              children: [
-                const Text(
-                  '¿Qué registraste?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Di el monto, en qué lo gastaste o de dónde vino el ingreso.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColores.textoSobreTinta),
-                ),
-                const SizedBox(height: 40),
-                Container(
-                  width: 200,
-                  height: 200,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColores.menta.withValues(alpha: 0.06),
-                  ),
-                  child: Semantics(
-                    button: true,
-                    label: 'Empezar a dictar (aún no disponible)',
-                    child: Material(
-                      color: AppColores.tintaSuave,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() => _avisado = true),
-                        child: const SizedBox.square(
-                          dimension: 112,
-                          child: Icon(
-                            Icons.mic_off_rounded,
-                            size: 52,
-                            color: AppColores.textoSobreTinta,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColores.advertenciaFondo,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Aún no disponible',
-                    style: TextStyle(
-                      color: AppColores.advertenciaTexto,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  child: _avisado
-                      ? const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text(
-                            textoVozNoDisponible,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                const SizedBox(height: 32),
-                const Text(
-                  'Cuando esté listo podrás decir frases como:',
-                  style: TextStyle(color: AppColores.textoSobreTinta),
-                ),
-                const SizedBox(height: 12),
-                for (final frase in _frasesDeEjemplo)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.15),
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.format_quote_rounded,
-                            color: AppColores.menta,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              frase,
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (widget.puedeEscribir) ...[
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColores.menta,
-                      foregroundColor: AppColores.tinta,
-                    ),
-                    onPressed: () => Navigator.pop(context, true),
-                    icon: const Icon(Icons.keyboard_outlined),
-                    label: const Text('Escribirlo'),
-                  ),
-                ],
-              ],
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                child: _voz.estado == EstadoVoz.propuesta && propuesta != null
+                    ? PropuestaView(
+                        propuesta: propuesta,
+                        categorias: widget.categorias,
+                        guardando: _voz.guardando,
+                        error: _voz.mensaje,
+                        alConfirmar: _confirmar,
+                        alCorregir: _corregir,
+                        alDescartar: () => Navigator.pop(context),
+                      )
+                    : _Dictado(voz: _voz, alEscribir: _escribir),
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Dictado extends StatelessWidget {
+  const _Dictado({required this.voz, required this.alEscribir});
+
+  final VozController voz;
+  final VoidCallback alEscribir;
+
+  @override
+  Widget build(BuildContext context) {
+    final (titulo, ayuda) = switch (voz.estado) {
+      EstadoVoz.escuchando => (
+        'Te escucho…',
+        'Toca el micrófono cuando termines.',
+      ),
+      EstadoVoz.interpretando => ('Un momento…', 'Estoy entendiendo la frase.'),
+      _ => (
+        '¿Qué registraste?',
+        'Toca el micrófono y di el monto, en qué lo gastaste o de dónde vino '
+            'el ingreso.',
+      ),
+    };
+    return Column(
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            titulo,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          ayuda,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColores.textoSobreTinta),
+        ),
+        const SizedBox(height: 32),
+        _Microfono(voz: voz),
+        const SizedBox(height: 24),
+        if (voz.texto.isNotEmpty)
+          Text(
+            '«${voz.texto}»',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 20),
+          ),
+        if (voz.mensaje != null) ...[
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColores.advertenciaFondo,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                voz.mensaje!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColores.advertenciaTexto),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColores.menta,
+            foregroundColor: AppColores.tinta,
+          ),
+          onPressed: alEscribir,
+          icon: const Icon(Icons.keyboard_outlined),
+          label: const Text('Escribirlo'),
+        ),
+        if (voz.estado == EstadoVoz.listo) ...[
+          const SizedBox(height: 32),
+          const Text(
+            'Puedes decir frases como:',
+            style: TextStyle(color: AppColores.textoSobreTinta),
+          ),
+          const SizedBox(height: 12),
+          for (final frase in _frasesDeEjemplo) _Ejemplo(frase),
+        ],
+      ],
+    );
+  }
+}
+
+class _Microfono extends StatelessWidget {
+  const _Microfono({required this.voz});
+
+  final VozController voz;
+
+  @override
+  Widget build(BuildContext context) {
+    final escuchando = voz.estado == EstadoVoz.escuchando;
+    final ocupado =
+        voz.estado == EstadoVoz.preparando ||
+        voz.estado == EstadoVoz.interpretando;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: 200,
+      height: 200,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColores.menta.withValues(alpha: escuchando ? 0.25 : 0.06),
+      ),
+      child: Semantics(
+        button: true,
+        enabled: !ocupado,
+        label: escuchando ? 'Terminar de dictar' : 'Empezar a dictar',
+        child: Material(
+          color: escuchando ? AppColores.menta : AppColores.acento,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: ocupado ? null : (escuchando ? voz.terminar : voz.dictar),
+            child: SizedBox.square(
+              dimension: 112,
+              child: ocupado
+                  ? const Padding(
+                      padding: EdgeInsets.all(34),
+                      child: CircularProgressIndicator(color: Colors.white),
+                    )
+                  : Icon(
+                      escuchando ? Icons.stop_rounded : Icons.mic_rounded,
+                      size: 52,
+                      color: escuchando ? AppColores.tinta : Colors.white,
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Ejemplo extends StatelessWidget {
+  const _Ejemplo(this.frase);
+
+  final String frase;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.format_quote_rounded,
+          color: AppColores.menta,
+          size: 20,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(frase, style: const TextStyle(color: Colors.white)),
+        ),
+      ],
     ),
   );
 }

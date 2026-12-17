@@ -38,13 +38,13 @@ El perfil dev usa SQLite en memoria: los datos se reinician al detener el servid
 4. Intenta cambiar una categoría predefinida: la API lo impide. Registra otra cuenta: no ve las categorías privadas de la primera.
 5. POST `/api/auth/logout` revoca la sesión. El token anterior deja de funcionar.
 
-No se incluye saldo, movimientos, presupuestos, voz ni reportes.
+También incluye movimientos, presupuesto, límites y la interpretación de frases dictadas. Todavía no incluye reportes ni notificaciones push.
 
 ## App Android y APK
 
 Requisitos: Flutter **3.50.2** (Dart 3.14.2), Android SDK, JDK compatible con Gradle y licencias Android aceptadas. Ejecuta `flutter doctor` y `flutter doctor --android-licenses`. El proyecto Android ya está generado.
 
-En la app: pestaña **Categorías** (resumen, búsqueda sin tildes, filtros Todas/Mías/Predefinidas/Eliminadas, crear, renombrar y dar de baja) y pestaña **Mi cuenta** (nombre, cambio de contraseña y cierre de sesión).
+En la app: pestaña **Categorías** (resumen, búsqueda sin tildes, filtros Todas/Mías/Predefinidas/Eliminadas, crear, renombrar y dar de baja) y pestaña **Mi cuenta** (nombre, cambio de contraseña y cierre de sesión). El botón **Dictar** registra un gasto o un ingreso por voz: pide permiso para usar el micrófono y muestra una propuesta antes de guardar.
 
 ```powershell
 cd mobile

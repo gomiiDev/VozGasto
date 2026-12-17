@@ -2,13 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vozgasto/services/servicios.dart';
 import 'package:vozgasto/services/servidor_store.dart';
-import 'package:vozgasto/views/voz/voz_view.dart';
 import 'package:vozgasto/views/vozgasto_app.dart';
 
 import '../soporte/almacen_en_memoria.dart';
 import '../soporte/backend_falso.dart';
 
-/// Inicio, historial, presupuesto y voz contra el backend falso.
+/// Inicio, historial y presupuesto contra el backend falso.
 void main() {
   const correo = 'ana@example.com';
   late BackendFalso backend;
@@ -209,19 +208,5 @@ void main() {
     expect(find.text('Límite guardado.'), findsOneWidget);
     await tester.scrollUntilVisible(find.text(r'$0,00 de $50,00'), 300);
     expect(find.text(r'$0,00 de $50,00'), findsOneWidget);
-  });
-
-  testWidgets('la voz avisa que aún no está disponible y ofrece escribir', (
-    tester,
-  ) async {
-    await ingresar(tester);
-    await tocar(tester, find.widgetWithText(FloatingActionButton, 'Dictar'));
-
-    expect(find.text('Aún no disponible'), findsOneWidget);
-    await tocar(tester, find.byIcon(Icons.mic_off_rounded));
-    expect(find.text(textoVozNoDisponible), findsOneWidget);
-
-    await tocar(tester, find.text('Escribirlo'));
-    expect(find.text('Nuevo gasto'), findsOneWidget);
   });
 }

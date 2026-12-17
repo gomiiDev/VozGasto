@@ -11,6 +11,9 @@ abstract final class AppConfig {
 
   static const tiempoEspera = Duration(seconds: 20);
 
+  /// RNF7: pasado este tiempo sin respuesta de la voz, se escribe a mano.
+  static const esperaVoz = Duration(seconds: 5);
+
   /// Se renueva el access token un poco antes de que caduque.
   static const margenRenovacion = Duration(seconds: 30);
 }

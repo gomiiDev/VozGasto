@@ -17,7 +17,7 @@ cómo está construido y cómo hacer la demostración.
 
 Voz Gasto permite registrar ingresos y gastos, organizarlos por categoría, ver
 cuánto dinero queda en el mes y recibir avisos cuando una categoría se acerca a
-su límite. El registro por voz ya tiene su pantalla y llega en el próximo sprint.
+su límite. También permite dictar los movimientos y confirmarlos antes de guardar.
 
 ## 2. Estado de cada módulo
 
@@ -28,7 +28,7 @@ su límite. El registro por voz ya tiene su pantalla y llega en el próximo spri
 | Movimientos (ingresos y gastos) | **Nuevo** | Registrar, ver, editar, eliminar, historial por mes con filtros y búsqueda |
 | Presupuesto y saldo | **Nuevo** | Saldo disponible del mes, gasto por categoría, porcentaje usado |
 | Límites por categoría | **Nuevo** | Definir, cambiar y quitar límites; avisos al 80 % y al exceder |
-| Registro por voz | Pantalla lista, función pendiente | Muestra «Aún no disponible» y ofrece escribir el movimiento |
+| Registro por voz | Agregado después de este avance | Dictar un gasto o un ingreso y confirmarlo, corregirlo o descartarlo (sección 3.6) |
 | Notificaciones push (FCM) | Pendiente | Por ahora los avisos se muestran dentro de la app |
 
 ---
@@ -125,16 +125,20 @@ y lo escrito no se pierde.
 - Inicio muestra las 3 categorías más cerca de agotarse.
 - Los límites son **por mes**: el mes siguiente se definen de nuevo.
 
-### 3.6 Registro por voz (pantalla lista, función pendiente)
+### 3.6 Registro por voz (agregado después de este avance)
 
-- El botón «Dictar» abre la pantalla de voz con el micrófono, ejemplos de frases
-  («Gasté 4,50 en el almuerzo», «Recibí 450 de mi sueldo») y la etiqueta
-  **«Aún no disponible»**.
-- Al tocar el micrófono, la pantalla explica que la función llega en un próximo sprint.
-- El botón **«Escribirlo»** abre el registro manual. Así se cumple el flujo
-  alternativo de usar la app sin micrófono.
-- Pendiente para el próximo sprint: reconocimiento con `speech_to_text`,
-  interpretación de la frase y confirmación antes de guardar.
+- El botón «Dictar» abre la pantalla de voz. El teléfono convierte la voz en texto
+  con `speech_to_text` y el servidor interpreta la frase (`POST /api/voz/interpretar`).
+- La app propone el tipo, el monto, la categoría o la fuente y la fecha. La persona
+  puede **confirmar**, **corregir** o **descartar**. Nada se guarda sin confirmar (RN3).
+- Al confirmar, muestra el saldo total y el de la categoría.
+- Si la frase no tiene monto, avisa «No entendí el monto» y permite repetirla o
+  escribirla.
+- Si la voz o el servidor no responden en 5 segundos, se abre el registro manual con
+  el texto reconocido (RNF7).
+- Solo interpreta «hoy» y «ayer» (D3). Con otra fecha pide revisarla.
+- Precisión: se mide con el banco de frases. Ver
+  [PROTOTIPO_VOZ.md](../06-pruebas/PROTOTIPO_VOZ.md).
 
 ---
 
@@ -144,7 +148,7 @@ y lo escrito no se pierde.
 |---|---|---|
 | RN1 | Monto mayor que 0, máximo $10.000, 2 decimales, sin fechas futuras | Formulario de la app, esquema del servidor y restricción en la base |
 | RN2 | El presupuesto del mes es la suma de los ingresos | Cálculo del resumen en el servidor |
-| RN3 | Lo dictado se guarda solo después de confirmar | Previsto en el diseño de voz; hoy no se guarda nada sin el formulario |
+| RN3 | Lo dictado se guarda solo después de confirmar | Interpretar una frase no guarda nada; solo se guarda al tocar «Confirmar» |
 | RN4 | Al dar de baja una categoría, sus gastos pasan a «Otros» | Servicio de categorías |
 | RN6 | Cada persona ve solo sus datos | Todas las consultas filtran por el dueño del token; lo ajeno responde 404 |
 | RN7 | El saldo puede ser negativo | Resumen del mes |
@@ -233,6 +237,7 @@ categoría al mes.
 | `POST /api/limites` | Definir un límite | 201; 409 si ya existe en ese mes |
 | `PUT /api/limites/{id}` | Cambiar el monto | 200 |
 | `DELETE /api/limites/{id}` | Quitar el límite | 204 |
+| `POST /api/voz/interpretar` | Convertir una frase en una propuesta, sin guardarla | 200 |
 
 Todo exige sesión. El contrato OpenAPI está actualizado en
 `postman/specs/vozgasto.openapi.json` y se puede probar en Swagger (`/docs`).
@@ -248,7 +253,7 @@ Todo exige sesión. El contrato OpenAPI está actualizado en
 | **Presupuesto** | Saldo, gastado, % usado, días restantes del mes, avisos de alerta y exceso, lista de límites, botón para definir límites |
 | **Categorías** | Predefinidas y propias, crear, renombrar, dar de baja |
 | **Mi cuenta** | Perfil, cambio de contraseña, cerrar sesión |
-| **Dictar** (botón flotante) | Pantalla de voz con el aviso «Aún no disponible» y el botón «Escribirlo» |
+| **Dictar** (botón flotante) | Micrófono, texto reconocido y propuesta para confirmar, corregir o descartar; botón «Escribirlo» |
 
 Todas las pantallas muestran estados de carga, error con «Reintentar» y mensajes
 cuando todavía no hay datos.
@@ -342,7 +347,8 @@ nuevo.
    del límite. **Eliminar** un movimiento y mostrar la confirmación (RF6).
 7. **Categorías:** crear una categoría propia, registrar un gasto en ella y darla de
    baja. Volver a Historial: el gasto ahora está en «Otros» (RN4).
-8. **Dictar:** mostrar la pantalla de voz con «Aún no disponible» y usar «Escribirlo».
+8. **Dictar:** decir «gasté 12 dólares en comida», mostrar la propuesta y confirmarla.
+   Después decir «compré comida» para mostrar el aviso «No entendí el monto».
 9. Opcional: abrir Swagger en `http://localhost:8000/docs` y mostrar `GET /api/presupuesto`.
 
 ---
@@ -364,7 +370,6 @@ nuevo.
 
 | Pendiente | Tecnología prevista |
 |---|---|
-| Registro por voz con confirmación (CU10 a CU12, RN3) | `speech_to_text` + interpretación en el servidor |
 | Notificaciones push al 80 % y al exceder | Firebase Cloud Messaging (tabla `Dispositivo`) |
 | Uso sin conexión | SQLite local en el teléfono |
 | Historial de alertas enviadas | Tabla `Alerta enviada` |
@@ -383,8 +388,8 @@ nuevo.
   existiera (RN6).
 - **¿Qué pasa con los gastos de una categoría que borro?** No se pierden: pasan a
   «Otros» (RN4), y el límite de esa categoría se retira (RN8).
-- **¿Por qué la voz no funciona todavía?** Se priorizó tener primero el registro
-  manual y los cálculos completos y probados. La pantalla ya está lista y el modelo de
-  datos ya guarda el origen (`MANUAL` o `VOZ`).
+- **¿Cómo entiende la voz?** El teléfono la convierte en texto y el servidor la
+  interpreta con reglas propias, sin enviar los datos a una inteligencia artificial
+  externa. Siempre pide confirmar antes de guardar.
 - **¿Cómo saben que funciona?** 188 pruebas automáticas (135 del servidor y 53 de la
   app), análisis estático sin errores y prueba manual en emulador.

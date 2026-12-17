@@ -1,6 +1,6 @@
 # App móvil Flutter
 
-Avance demostrable: registro, ingreso, perfil, cambio de contraseña, cierre de sesión y gestión privada de categorías. Usa Flutter 3.50.2 (Dart 3.14.2).
+Cuenta y sesión, categorías, movimientos, presupuesto, límites y registro por voz. Usa Flutter 3.50.2 (Dart 3.14.2).
 
 ## Estructura (MVC)
 
@@ -14,10 +14,13 @@ lib/
 │   ├── session_store.dart    Tokens cifrados con el Keystore de Android
 │   ├── auth_api.dart         /api/auth
 │   ├── categorias_api.dart   /api/categorias
+│   ├── voz_api.dart          /api/voz: interpreta una frase
+│   ├── reconocedor_voz.dart  Voz a texto con el reconocedor del teléfono
 │   └── servicios.dart        Composición de dependencias
 ├── controllers/              Estado y reglas de presentación
 │   ├── sesion_controller.dart      Visitante, autenticado, sin conexión
-│   └── categorias_controller.dart  Lista, filtros, búsqueda y CRUD
+│   ├── categorias_controller.dart  Lista, filtros, búsqueda y CRUD
+│   └── voz_controller.dart         Escuchar, interpretar y confirmar
 ├── utils/                    Validaciones y normalización de texto
 └── views/                    Pantallas y componentes
     ├── vozgasto_app.dart     Tema y navegación según el estado de sesión
@@ -25,6 +28,7 @@ lib/
     ├── inicio/               Navegación inferior (Categorías, Mi cuenta)
     ├── categorias/           Lista, tarjeta y formulario
     ├── cuenta/               Perfil, contraseña y cierre de sesión
+    ├── voz/                  Dictado y propuesta para confirmar
     ├── comun/                Mensajes, botones, estados vacíos y de carga
     └── tema/                 Colores y tema Material 3
 ```
@@ -38,6 +42,14 @@ Las vistas solo llaman a controladores; los controladores solo llaman a servicio
 - Cerrar sesión borra los tokens del teléfono aunque no haya conexión.
 - Cambiar la contraseña cierra todas las sesiones y pide ingresar de nuevo.
 - Si al abrir la app el servidor no responde, se ofrece reintentar o ingresar con otra cuenta.
+
+## Registro por voz
+
+- El teléfono convierte la voz en texto; según el modelo, puede usar los servidores de Google. El audio no pasa por nuestro servidor, que solo recibe el texto.
+- Pide el permiso del micrófono la primera vez que se dicta. Sin permiso, siempre se puede escribir.
+- Nada se guarda hasta tocar «Confirmar» (RN3).
+- Si la voz o el servidor no responden en 5 segundos, se abre el formulario con el texto reconocido (RNF7).
+- En las pruebas, `test/soporte/reconocedor_falso.dart` reemplaza al micrófono.
 
 ## Comandos
 

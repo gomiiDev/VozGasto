@@ -29,7 +29,9 @@ class ResumenView extends StatelessWidget {
 
   final ResumenController controller;
   final String nombreUsuario;
-  final VoidCallback alDictar;
+
+  /// Nulo si la cuenta no puede registrar movimientos.
+  final VoidCallback? alDictar;
 
   /// Nulo si la cuenta no puede registrar movimientos.
   final ValueChanged<TipoMovimiento>? alRegistrar;
@@ -110,7 +112,7 @@ class ResumenView extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 16),
-      _TarjetaDictar(alTocar: alDictar),
+      if (alDictar case final dictar?) _TarjetaDictar(alTocar: dictar),
       if (registrar != null) ...[
         const SizedBox(height: 12),
         Row(

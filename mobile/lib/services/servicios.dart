@@ -6,23 +6,31 @@ import 'auth_api.dart';
 import 'categorias_api.dart';
 import 'movimientos_api.dart';
 import 'presupuesto_api.dart';
+import 'reconocedor_voz.dart';
 import 'servidor_store.dart';
 import 'session_store.dart';
+import 'voz_api.dart';
 
 /// Composición de dependencias: un único [ApiClient] compartido por las APIs.
 class Servicios {
   /// Usa un [ApiClient] ya configurado (por ejemplo, en pruebas).
-  Servicios.desde(this.api, {ServidorStore? servidor})
-    : auth = AuthApi(api),
-      categorias = CategoriasApi(api),
-      movimientos = MovimientosApi(api),
-      presupuesto = PresupuestoApi(api),
-      _servidor = servidor ?? ServidorEnMemoria();
+  Servicios.desde(
+    this.api, {
+    ServidorStore? servidor,
+    ReconocedorVoz? reconocedor,
+  }) : auth = AuthApi(api),
+       categorias = CategoriasApi(api),
+       movimientos = MovimientosApi(api),
+       presupuesto = PresupuestoApi(api),
+       voz = VozApi(api),
+       reconocedor = reconocedor ?? ReconocedorDelTelefono(),
+       _servidor = servidor ?? ServidorEnMemoria();
 
   factory Servicios.crear({
     http.Client? cliente,
     SessionStore? almacen,
     ServidorStore? servidor,
+    ReconocedorVoz? reconocedor,
     String baseUrl = AppConfig.apiBaseUrl,
   }) => Servicios.desde(
     ApiClient(
@@ -31,6 +39,7 @@ class Servicios {
       baseUrl: baseUrl,
     ),
     servidor: servidor ?? SecureServidorStore(),
+    reconocedor: reconocedor,
   );
 
   final ApiClient api;
@@ -38,6 +47,8 @@ class Servicios {
   final CategoriasApi categorias;
   final MovimientosApi movimientos;
   final PresupuestoApi presupuesto;
+  final VozApi voz;
+  final ReconocedorVoz reconocedor;
   final ServidorStore _servidor;
 
   String get servidorActual => api.baseUrl;
