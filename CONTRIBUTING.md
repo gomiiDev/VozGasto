@@ -80,6 +80,7 @@ fix(mobile): corrige el saldo negativo tras editar (#31)
 - **Título:** igual que el commit principal, sin el número. Ejemplo: `docs: documenta el proceso del equipo`.
 - **Cuerpo:** la plantilla completa, con `Closes #N`.
 - **Revisión:** al menos un comentario de revisión y una aprobación de otro integrante. Intentamos revisar en menos de 24 horas.
+- **CodeRabbit:** comenta el PR al abrirlo, como ayuda. Para otra revisión, o si no empieza sola, comenten `@coderabbitai review`. Puede equivocarse: el revisor decide qué comentarios aplican, y la aprobación la da siempre un integrante. Se configura en [.coderabbit.yaml](.coderabbit.yaml).
 - **Fusión:** solo con **Squash and merge**.
 
 ## Definición de terminado

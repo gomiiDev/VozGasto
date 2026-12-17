@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit comenta los PR como ayuda para el revisor. La aprobación que exige main
+# la da siempre un integrante del equipo (ver CONTRIBUTING.md).
+language: es-ES
+
+reviews:
+  profile: chill
+
+  # El bot solo comenta: no aprueba, ni siquiera si lo pide el autor del PR.
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+
+  # El plan gratuito tiene pocas revisiones por hora: una al abrir el PR y las demás a
+  # pedido, comentando "@coderabbitai review".
+  auto_review:
+    enabled: true
+    auto_incremental_review: false
+
+  # No escribe código en las ramas: cada integrante defiende lo que sube.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Conventional Commits en español, con el verbo en presente: "tipo: descripción" o
+        "tipo(alcance): descripción". Tipos: feat, fix, docs, test, chore y refactor.
+
+  # Archivos generados o binarios: gastan cupo y no se revisan línea por línea.
+  path_filters:
+    - "!**/*.pdf"
+    - "!**/*.docx"
+    - "!**/*.pptx"
+    - "!**/*.png"
+    - "!**/*.svg"
+    - "!mobile/pubspec.lock"
+    - "!postman/specs/**"
+
+  path_instructions:
+    - path: "backend/app/**/*.py"
+      instructions: |
+        FastAPI en capas: api -> services -> repositories.
+        - api/ solo traduce HTTP. Las reglas de negocio van en services/ y las consultas en
+          repositories/. La excepción es api/dependencias.py, que arma los objetos.
+        - RN6: toda consulta de datos privados filtra por el usuario del token. Lo ajeno
+          responde 404, nunca 403.
+        - Los esquemas de entrada no aceptan usuario_id, rol ni otros campos que fija el servidor.
+        - El dinero se maneja con Decimal, nunca con float.
+        - RN1: monto mayor que 0, máximo 10000, 2 decimales y sin fechas futuras.
+        - RN4 y RN8: al dar de baja una categoría, sus gastos pasan a «Otros» y pierde sus límites.
+        - RN7: el saldo puede ser negativo; no es un error.
+        - Los errores usan Problem Details y no muestran detalles internos.
+    - path: "backend/migrations/**"
+      instructions: |
+        Revisar que la migración coincida con los modelos, que downgrade deshaga upgrade y que
+        no se pierdan datos. Una migración que ya está en main no se edita: se crea otra.
+    - path: "backend/tests/**"
+      instructions: |
+        Pedir pruebas de los casos de rechazo (400, 401, 404 y 409) y de que un usuario no
+        puede ver ni cambiar datos de otro. No comentar estilo: lo revisa Ruff.
+    - path: "mobile/lib/**/*.dart"
+      instructions: |
+        Flutter con MVC: las vistas llaman a controladores y los controladores a servicios.
+        Solo services/ conoce HTTP.
+        - Los fallos de red o del servidor llegan como ApiException, con un mensaje para el usuario.
+        - Los tokens van solo en el almacenamiento seguro y nunca en los registros.
+        - Revisar el uso de BuildContext después de un await y los controladores sin dispose.
+    - path: ".github/workflows/**"
+      instructions: |
+        Permisos mínimos y ningún secreto en los registros. La versión de Flutter debe ser la
+        misma en ci.yml y cd.yml. Los nombres de los jobs «Backend (FastAPI)» y
+        «Móvil (Flutter)» son checks obligatorios de main: avisar si cambian.
